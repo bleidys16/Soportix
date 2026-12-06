@@ -7,6 +7,8 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { MatSelectModule } from '@angular/material/select';
+import { MatFormFieldModule } from '@angular/material/form-field';
 import { AuthService } from '../../../core/auth/auth';
 import { DashboardService, DashboardStats, CategoryCount } from '../../../core/services/dashboard.service';
 import { TicketService } from '../../../core/services/ticket.service';
@@ -20,7 +22,7 @@ import { PriorityTagComponent } from '../../../core/components/priority-tag/prio
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     RouterLink, DatePipe, DecimalPipe, FormsModule, MatIconModule, MatButtonModule,
-    MatMenuModule, MatTooltipModule,
+    MatMenuModule, MatTooltipModule, MatSelectModule, MatFormFieldModule,
     StatusBadgeComponent, PriorityTagComponent,
   ],
   template: `
@@ -34,12 +36,14 @@ import { PriorityTagComponent } from '../../../core/components/priority-tag/prio
         <button mat-button class="action-btn export-btn" (click)="exportTicketsCSV()">
           <mat-icon>file_upload</mat-icon> Exportar
         </button>
-        <select class="category-select" [value]="selectedCategory()" (change)="selectedCategory.set($any($event.target).value)">
-          <option value="all">Todas las Categorías</option>
-          @for (c of topCategories(); track c.id) {
-            <option [value]="c.name">{{ c.name }}</option>
-          }
-        </select>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="filter-select-field">
+          <mat-select [value]="selectedCategory()" (selectionChange)="selectedCategory.set($event.value)">
+            <mat-option value="all">Todas las Categorías</mat-option>
+            @for (c of topCategories(); track c.id) {
+              <mat-option [value]="c.name">{{ c.name }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
         @if (auth.getUserRole() !== 'admin') {
           <a class="create-ticket-link-btn" routerLink="/tickets/new">
             <mat-icon>add</mat-icon> Crear Nuevo Ticket
@@ -67,21 +71,31 @@ import { PriorityTagComponent } from '../../../core/components/priority-tag/prio
 
             <!-- Date Range Filter -->
             <div class="date-range-filter">
-              <input type="date" class="date-input" [value]="startDate()" (change)="startDate.set($any($event.target).value)" title="Fecha inicio" />
-              <span class="filter-dash">-</span>
-              <input type="date" class="date-input" [value]="endDate()" (change)="endDate.set($any($event.target).value)" title="Fecha fin" />
+              <div class="date-field">
+                <mat-icon class="date-field-icon">calendar_today</mat-icon>
+                <input type="date" class="date-input" [value]="startDate()" (change)="startDate.set($any($event.target).value)" />
+              </div>
+              <span class="filter-dash">—</span>
+              <div class="date-field">
+                <mat-icon class="date-field-icon">calendar_today</mat-icon>
+                <input type="date" class="date-input" [value]="endDate()" (change)="endDate.set($any($event.target).value)" />
+              </div>
               @if (startDate() || endDate()) {
-                <button class="clear-date-btn" (click)="clearDates()" title="Limpiar fechas">&times;</button>
+                <button class="clear-date-btn" (click)="clearDates()" title="Limpiar fechas">
+                  <mat-icon>close</mat-icon>
+                </button>
               }
             </div>
 
             <!-- Status Filter -->
-            <select class="ticket-filter-select" [value]="selectedStatus()" (change)="selectedStatus.set($any($event.target).value)">
-              <option value="all">Todos los Tickets</option>
-              <option value="open">Abiertos</option>
-              <option value="in_progress">En Proceso</option>
-              <option value="closed">Cerrados</option>
-            </select>
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="filter-select-field">
+              <mat-select [value]="selectedStatus()" (selectionChange)="selectedStatus.set($event.value)">
+                <mat-option value="all">Todos los Tickets</mat-option>
+                <mat-option value="open">Abiertos</mat-option>
+                <mat-option value="in_progress">En Proceso</mat-option>
+                <mat-option value="closed">Cerrados</mat-option>
+              </mat-select>
+            </mat-form-field>
           </div>
         </div>
 
@@ -418,15 +432,31 @@ import { PriorityTagComponent } from '../../../core/components/priority-tag/prio
       border: none;
     }
 
-    .category-select {
-      background: #ffffff;
-      border: 1px solid var(--sx-border);
-      border-radius: 8px;
-      padding: 0 12px;
-      height: 36px;
+    .filter-select-field {
       font-size: 0.8125rem;
-      color: var(--sx-creeping-death);
-      outline: none;
+
+      .mat-mdc-text-field-wrapper {
+        height: 36px;
+        padding: 0 4px;
+      }
+
+      .mat-mdc-form-field-infix {
+        padding-top: 6px;
+        padding-bottom: 6px;
+        min-height: 36px;
+      }
+
+      .mdc-notched-outline__leading,
+      .mdc-notched-outline__trailing,
+      .mdc-notched-outline__notch {
+        border-color: var(--sx-border);
+      }
+
+      &:hover .mdc-notched-outline__leading,
+      &:hover .mdc-notched-outline__trailing,
+      &:hover .mdc-notched-outline__notch {
+        border-color: var(--sx-grand-rapids);
+      }
     }
 
     .create-ticket-link-btn {
@@ -517,42 +547,67 @@ import { PriorityTagComponent } from '../../../core/components/priority-tag/prio
       display: flex;
       align-items: center;
       gap: 6px;
-      background: #ffffff;
-      border: 1px solid var(--sx-border);
-      padding: 4px 8px;
-      border-radius: 8px;
 
-      .date-input {
-        border: none;
-        outline: none;
-        font-size: 0.75rem;
-        color: var(--sx-creeping-death);
-        background: transparent;
+      .date-field {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        border: 1px solid var(--sx-border);
+        border-radius: 6px;
+        padding: 5px 10px;
+        background: #ffffff;
+        transition: border-color 0.2s;
+
+        &:focus-within {
+          border-color: var(--sx-grand-rapids);
+        }
+
+        .date-field-icon {
+          font-size: 14px;
+          width: 14px;
+          height: 14px;
+          color: var(--sx-text-muted);
+          flex-shrink: 0;
+        }
+
+        .date-input {
+          border: none;
+          outline: none;
+          font-size: 0.75rem;
+          color: var(--sx-creeping-death);
+          background: transparent;
+          font-family: inherit;
+        }
       }
 
       .filter-dash {
         color: var(--sx-text-muted);
+        font-size: 0.85rem;
       }
 
       .clear-date-btn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
         background: transparent;
         border: none;
         color: #c62828;
-        font-size: 14px;
         cursor: pointer;
-        font-weight: 700;
+        padding: 4px;
+        border-radius: 50%;
+
+        mat-icon {
+          font-size: 16px;
+          width: 16px;
+          height: 16px;
+        }
+
+        &:hover {
+          background: rgba(198, 40, 40, 0.1);
+        }
       }
     }
 
-    .ticket-filter-select {
-      background: #ffffff;
-      border: 1px solid var(--sx-border);
-      padding: 6px 12px;
-      border-radius: 8px;
-      font-size: 0.8125rem;
-      color: var(--sx-creeping-death);
-      outline: none;
-    }
 
     // ─── Ticket Cards ─────────────────────────────────────────────────────────
     .ticket-cards-list {
