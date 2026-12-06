@@ -1,9 +1,11 @@
-import { AfterViewInit, Component, ElementRef, HostListener, ViewChild, signal } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, HostListener, OnInit, ViewChild, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
+import { HttpClient } from '@angular/common/http';
 import { AuthService } from '../../core/auth/auth';
 import { LogoComponent } from '../../core/components/logo/logo';
+import { environment } from '../../../environments/environment';
 
 @Component({
   selector: 'app-landing-page',
@@ -12,13 +14,15 @@ import { LogoComponent } from '../../core/components/logo/logo';
   templateUrl: './landing-page.html',
   styleUrl: './landing-page.scss',
 })
-export class LandingPage implements AfterViewInit {
+export class LandingPage implements OnInit, AfterViewInit {
   @ViewChild('featuresGrid') featuresGrid?: ElementRef<HTMLElement>;
 
   demoLoading = signal(false);
+  demoSlowStart = signal(false);
   demoError = signal<string | null>(null);
   mobileMenuOpen = signal(false);
   legalModal = signal<'privacy' | 'terms' | 'security' | null>(null);
+  private slowStartTimer?: ReturnType<typeof setTimeout>;
 
   trustItems = [
     'Gestión de tickets',
@@ -66,37 +70,37 @@ export class LandingPage implements AfterViewInit {
   features = [
     {
       icon: 'confirmation_number',
-      image: '/features/tickets.png',
+      image: '/features/tickets.webp',
       title: 'Gestión de tickets',
       text: 'Crea, prioriza y da seguimiento a cada ticket desde su apertura hasta su cierre.',
     },
     {
       icon: 'dashboard',
-      image: '/features/dashboard.png',
+      image: '/features/dashboard.webp',
       title: 'Dashboard y reportes',
       text: 'Visualiza el estado del equipo, tiempos de resolución y volumen de tickets en tiempo real.',
     },
     {
       icon: 'category',
-      image: '/features/categorias.png',
+      image: '/features/categorias.webp',
       title: 'Categorías',
       text: 'Organiza los tickets por categoría para encontrar y priorizar más rápido.',
     },
     {
       icon: 'quickreply',
-      image: '/features/respuestas.png',
+      image: '/features/respuestas.webp',
       title: 'Respuestas predefinidas',
       text: 'Los agentes responden en segundos con plantillas reutilizables para casos frecuentes.',
     },
     {
       icon: 'star',
-      image: '/features/csat.png',
+      image: '/features/csat.webp',
       title: 'Satisfacción (CSAT)',
       text: 'Cada ticket cerrado pide una calificación para medir la calidad del soporte.',
     },
     {
       icon: 'attach_file',
-      image: '/features/adjuntos.png',
+      image: '/features/adjuntos.webp',
       title: 'Adjuntar archivos',
       text: 'Capturas, documentos y evidencias directamente en la conversación del ticket.',
     },
@@ -104,8 +108,17 @@ export class LandingPage implements AfterViewInit {
 
   constructor(
     private auth: AuthService,
-    private router: Router
+    private router: Router,
+    private http: HttpClient
   ) {}
+
+  ngOnInit(): void {
+    // Ping de calentamiento: despierta el servidor Render antes de que el usuario
+    // pulse "Probar demo", reduciendo el cold start de ~15 s a < 3 s.
+    this.http.get(`${environment.apiUrl}/health/`, { responseType: 'json' }).subscribe({ error: () => {} });
+    // Precargar el chunk lazy del dashboard para que la navegación sea inmediata.
+    import('../dashboard/dashboard.routes').catch(() => {});
+  }
 
   ngAfterViewInit(): void {
     const cards = this.featuresGrid?.nativeElement.querySelectorAll('.feature-row');
@@ -129,11 +142,18 @@ export class LandingPage implements AfterViewInit {
   tryDemo(): void {
     this.closeMobileMenu();
     this.demoError.set(null);
+    this.demoSlowStart.set(false);
     this.demoLoading.set(true);
+    this.slowStartTimer = setTimeout(() => this.demoSlowStart.set(true), 3000);
     this.auth.login({ username: 'demo', password: 'Demo123456' }, false).subscribe({
-      next: () => this.router.navigate(['/dashboard']),
+      next: () => {
+        clearTimeout(this.slowStartTimer);
+        this.router.navigate(['/dashboard']);
+      },
       error: () => {
+        clearTimeout(this.slowStartTimer);
         this.demoLoading.set(false);
+        this.demoSlowStart.set(false);
         this.demoError.set('No se pudo iniciar la demo. Intenta de nuevo.');
       },
     });

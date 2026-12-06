@@ -94,6 +94,9 @@
         @if (demoError()) {
           <p class="demo-error">{{ demoError() }}</p>
         }
+        @if (demoSlowStart()) {
+          <p class="demo-slow-hint">Iniciando servidor de demostración, espera un momento...</p>
+        }
         <p class="demo-hint">Acceso de prueba inmediato sin formularios ni tarjeta.</p>
       </div>
     </div>

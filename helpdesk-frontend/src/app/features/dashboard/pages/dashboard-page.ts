@@ -315,7 +315,7 @@ import { PriorityTagComponent } from '../../../core/components/priority-tag/prio
             }
           </div>
           <div class="banner-illustration">
-            <img src="/hero-agente.png" alt="Agente Soportix" />
+            <img src="/hero-agente.webp" alt="Agente Soportix" />
           </div>
         </div>
       </section>
@@ -1180,12 +1180,12 @@ export class DashboardPage implements OnInit {
   pageSize = 8;
 
   private ticketImages = [
-    '/features/tickets.png',
-    '/features/adjuntos.png',
-    '/features/dashboard.png',
-    '/features/categorias.png',
-    '/features/respuestas.png',
-    '/features/csat.png',
+    '/features/tickets.webp',
+    '/features/adjuntos.webp',
+    '/features/dashboard.webp',
+    '/features/categorias.webp',
+    '/features/respuestas.webp',
+    '/features/csat.webp',
   ];
 
   // Computed signal that dynamically filters tickets based on all interactive controls
@@ -1217,6 +1217,9 @@ export class DashboardPage implements OnInit {
       endDay.setHours(23, 59, 59, 999);
       list = list.filter((t) => new Date(t.created_at) <= endDay);
     }
+
+    // Reset pagination whenever filters change
+    this.currentPage.set(1);
 
     return list;
   });

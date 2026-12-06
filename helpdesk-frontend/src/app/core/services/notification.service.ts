@@ -8,7 +8,7 @@ export interface AppNotification {
   message: string;
   is_read: boolean;
   created_at: string;
-  notification_type?: string;
+  notif_type?: string;
   ticket?: number | null;
   ticket_title?: string | null;
 }

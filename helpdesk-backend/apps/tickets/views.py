@@ -162,7 +162,7 @@ class NotificationViewSet(viewsets.ReadOnlyModelViewSet):
     @action(detail=False, methods=['get'])
     def unread_count(self, request):
         count = self.get_queryset().filter(is_read=False).count()
-        return Response({'count': count})
+        return Response({'unread_count': count})
 
     @action(detail=True, methods=['post'])
     def mark_read(self, request, pk=None):

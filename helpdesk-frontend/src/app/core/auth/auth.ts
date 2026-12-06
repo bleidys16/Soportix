@@ -2,8 +2,9 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { Observable, throwError } from 'rxjs';
-import { map, switchMap, tap } from 'rxjs/operators';
+import { map, tap } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
+import { DashboardService } from '../services/dashboard.service';
 
 export interface LoginCredentials {
   username: string;
@@ -19,20 +20,21 @@ export class AuthService {
 
   private apiUrl = environment.apiUrl;
 
-  constructor(private http: HttpClient, private router: Router) {}
+  constructor(private http: HttpClient, private router: Router, private dashboardService: DashboardService) {}
 
   login(credentials: LoginCredentials, remember = true): Observable<any> {
     const storage = remember ? localStorage : sessionStorage;
-    return this.http.post(`${this.apiUrl}/auth/login/`, credentials).pipe(
-      tap((response: any) => {
+    return this.http.post<{ access: string; refresh: string; user: { id: number; username: string; role: string } }>(
+      `${this.apiUrl}/auth/login/`, credentials
+    ).pipe(
+      tap((response) => {
         storage.setItem('access_token', response.access);
         storage.setItem('refresh_token', response.refresh);
-      }),
-      switchMap(() => this.http.get<{ id: number; role: string; username: string }>(`${this.apiUrl}/auth/me/`)),
-      tap((me) => {
-        storage.setItem('role', me.role);
-        storage.setItem('username', me.username);
-        storage.setItem('userId', String(me.id));
+        if (response.user) {
+          storage.setItem('role', response.user.role);
+          storage.setItem('username', response.user.username);
+          storage.setItem('userId', String(response.user.id));
+        }
       })
     );
   }
@@ -58,6 +60,7 @@ export class AuthService {
       localStorage.removeItem(k);
       sessionStorage.removeItem(k);
     });
+    this.dashboardService.invalidate();
     this.router.navigate(['/login']);
   }
 

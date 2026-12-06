@@ -2,10 +2,11 @@ from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import path, include
-from apps.users.views import UserListView, UserRoleUpdateView
+from apps.users.views import UserListView, UserRoleUpdateView, HealthView
 
 urlpatterns = [
     path('admin/', admin.site.urls),
+    path('api/health/', HealthView.as_view(), name='health'),
     path('api/auth/', include('apps.users.urls')),
     path('api/', include('apps.tickets.urls')),
     path('api/dashboard/', include('apps.dashboard.urls')),

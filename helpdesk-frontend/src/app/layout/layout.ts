@@ -126,7 +126,7 @@ export class Layout implements OnInit {
   }
 
   getNotifIcon(n: AppNotification): string {
-    const t = n.notification_type ?? '';
+    const t = n.notif_type ?? '';
     if (t.includes('ticket') || t.includes('assign')) return 'confirmation_number';
     if (t.includes('comment') || t.includes('reply')) return 'person';
     return 'info';

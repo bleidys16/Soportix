@@ -9,6 +9,14 @@ from config.pagination import StandardResultsSetPagination
 from .models import UserProfile
 from .serializers import RegisterSerializer, UserSerializer, CustomTokenObtainPairSerializer
 
+
+class HealthView(APIView):
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        return Response({'status': 'ok'})
+
+
 # Vista personalizada para el Login (asocia nuestro Serializer con rol)
 class CustomTokenObtainPairView(TokenObtainPairView):
     serializer_class = CustomTokenObtainPairSerializer

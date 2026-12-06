@@ -169,7 +169,7 @@
   padding: 6.5rem 2rem 1.75rem;
   color: #ffffff;
   overflow: hidden;
-  background: var(--sx-creeping-death, #081454) url('/hero-agente.png') center 22% / cover no-repeat;
+  background: var(--sx-creeping-death, #081454) url('/hero-agente.webp') center 22% / cover no-repeat;
 }
 
 .hero-overlay {
@@ -276,6 +276,18 @@
   color: #ffcdd2;
   font-size: 0.85rem;
   margin: 0.85rem 0 0;
+}
+
+.demo-slow-hint {
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 0.82rem;
+  margin: 0.6rem 0 0;
+  animation: pulse-opacity 1.5s ease-in-out infinite;
+}
+
+@keyframes pulse-opacity {
+  0%, 100% { opacity: 0.65; }
+  50%       { opacity: 1; }
 }
 
 .demo-hint {
