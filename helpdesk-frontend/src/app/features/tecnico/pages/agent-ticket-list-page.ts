@@ -148,9 +148,10 @@ export class AgentTicketListPage implements OnInit {
     if (this.filterPriority) filters.priority = this.filterPriority;
     if (this.search) filters.search = this.search;
 
-    this.ticketService.getAll(filters).subscribe((page) => {
-      this.tickets.set(page.results);
-      this.totalCount.set(page.count);
+    this.ticketService.getAll(filters).subscribe((page: any) => {
+      const results = Array.isArray(page) ? page : (page.results ?? []);
+      this.tickets.set(results);
+      this.totalCount.set(Array.isArray(page) ? page.length : (page.count ?? results.length));
       this.loading.set(false);
     });
   }

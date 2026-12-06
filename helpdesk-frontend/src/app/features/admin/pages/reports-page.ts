@@ -761,8 +761,8 @@ export class ReportsPage implements OnInit {
 
     this.dashboardService.getTicketsTrend().subscribe((trend) => this.buildTrend(trend));
 
-    this.ticketService.getAll({ status: 'closed', pageSize: 500 }).subscribe((page) => {
-      this.closedTickets.set(page.results);
+    this.ticketService.getAll({ status: 'closed', pageSize: 500 }).subscribe((page: any) => {
+      this.closedTickets.set(Array.isArray(page) ? page : (page.results ?? []));
     });
   }
 
@@ -794,8 +794,8 @@ export class ReportsPage implements OnInit {
     // reportes), con un límite acotado por el backend en vez de una consulta sin tope.
     this.exportingCsv.set(true);
     this.ticketService.getAll({ pageSize: 500 }).subscribe({
-      next: (page) => {
-        this.downloadCsv(page.results);
+      next: (page: any) => {
+        this.downloadCsv(Array.isArray(page) ? page : (page.results ?? []));
         this.exportingCsv.set(false);
       },
       error: () => this.exportingCsv.set(false),

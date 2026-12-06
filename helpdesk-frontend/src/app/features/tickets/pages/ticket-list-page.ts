@@ -103,9 +103,10 @@ export class TicketListPage implements OnInit {
     if (this.filters.priority) params.priority = this.filters.priority;
     if (this.filters.search) params.search = this.filters.search;
 
-    this.ticketService.getAll(params).subscribe((page) => {
-      this.tickets.set(page.results);
-      this.totalCount.set(page.count);
+    this.ticketService.getAll(params).subscribe((page: any) => {
+      const results = Array.isArray(page) ? page : (page.results ?? []);
+      this.tickets.set(results);
+      this.totalCount.set(Array.isArray(page) ? page.length : (page.count ?? results.length));
       this.loading.set(false);
     });
   }

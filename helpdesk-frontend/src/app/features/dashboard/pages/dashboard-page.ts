@@ -113,7 +113,7 @@ import { PriorityTagComponent } from '../../../core/components/priority-tag/prio
                     <button mat-icon-button class="more-options-btn" [matMenuTriggerFor]="cardMenu" (click)="$event.stopPropagation()">
                       <mat-icon>more_vert</mat-icon>
                     </button>
-                    <mat-menu #cardMenu="matMenu">
+                    <mat-menu #cardMenu="matMenu" xPosition="before">
                       <a mat-menu-item [routerLink]="['/tickets', t.id]">
                         <mat-icon>open_in_new</mat-icon>
                         <span>Ver detalle</span>

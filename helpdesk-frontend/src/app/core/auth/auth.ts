@@ -73,16 +73,33 @@ export class AuthService {
   }
 
   getUserRole(): string | null {
-    return this.read('role');
+    const stored = this.read('role');
+    if (stored) return stored;
+    return this.decodeTokenField('role');
   }
 
   getUsername(): string | null {
-    return this.read('username');
+    const stored = this.read('username');
+    if (stored) return stored;
+    return this.decodeTokenField('username');
   }
 
   getUserId(): number | null {
     const id = this.read('userId');
-    return id ? Number(id) : null;
+    if (id) return Number(id);
+    const fromToken = this.decodeTokenField('user_id');
+    return fromToken ? Number(fromToken) : null;
+  }
+
+  private decodeTokenField(field: string): string | null {
+    try {
+      const token = this.getToken();
+      if (!token) return null;
+      const payload = JSON.parse(atob(token.split('.')[1]));
+      return payload[field] ?? null;
+    } catch {
+      return null;
+    }
   }
 
   isAuthenticated(): boolean {
