@@ -110,10 +110,9 @@ export class AuthService {
   resolveUsername(): Observable<string | null> {
     const stored = this.getUsername();
     if (stored) return of(stored);
-    const id = this.getUserId();
-    if (!id) return of(null);
+    if (!this.isAuthenticated()) return of(null);
     const storage = localStorage.getItem('access_token') ? localStorage : sessionStorage;
-    return this.http.get<{ username: string }>(`${this.apiUrl}/users/${id}/`).pipe(
+    return this.http.get<{ username: string }>(`${this.apiUrl}/auth/me/`).pipe(
       tap((u) => storage.setItem('username', u.username)),
       map((u) => u.username),
       catchError(() => of(null)),
