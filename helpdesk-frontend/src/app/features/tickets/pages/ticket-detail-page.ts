@@ -54,12 +54,27 @@ import { PriorityTagComponent } from '../../../core/components/priority-tag/prio
     .chat-header h2 { margin: 0; font-size: 0.9375rem; font-weight: 500; color: var(--sx-text-primary); display: flex; align-items: center; gap: 8px; }
     .chat-count { background: var(--sx-page-bg); color: var(--sx-text-secondary); font-size: 0.75rem; font-weight: 400; padding: 2px 8px; border-radius: 10px; }
 
+    @keyframes bubbleIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.96); }
+      to   { opacity: 1; transform: translateY(0)   scale(1); }
+    }
+    @keyframes avatarPop {
+      0%   { transform: scale(0.6); opacity: 0; }
+      70%  { transform: scale(1.15); }
+      100% { transform: scale(1);   opacity: 1; }
+    }
+    @keyframes sendPulse {
+      0%   { transform: scale(1); }
+      40%  { transform: scale(0.82); }
+      100% { transform: scale(1); }
+    }
+
     .chat-messages { padding: 1rem 1.25rem; display: flex; flex-direction: column; gap: 14px; max-height: 420px; overflow-y: auto; scroll-behavior: smooth; }
 
-    .chat-row { display: flex; align-items: flex-end; gap: 8px; }
+    .chat-row { display: flex; align-items: flex-end; gap: 8px; animation: bubbleIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) both; }
     .chat-row.is-mine { flex-direction: row-reverse; }
 
-    .bubble-avatar { width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.6875rem; font-weight: 600; color: #fff; flex-shrink: 0; background: var(--sx-grand-rapids); }
+    .bubble-avatar { width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.6875rem; font-weight: 600; color: #fff; flex-shrink: 0; background: var(--sx-grand-rapids); animation: avatarPop 0.3s cubic-bezier(0.16, 1, 0.3, 1) both 0.08s; }
     .bubble-avatar.avatar-agent { background: var(--sx-incubi-darkness); }
     .bubble-avatar.avatar-mine { background: var(--sx-reef-waters); }
 
@@ -70,7 +85,8 @@ import { PriorityTagComponent } from '../../../core/components/priority-tag/prio
     .bubble-meta-top strong { font-size: 0.8125rem; font-weight: 500; color: var(--sx-text-primary); }
     .role-chip { font-size: 0.6875rem; color: var(--sx-text-secondary); background: var(--sx-page-bg); border: 1px solid var(--sx-border); padding: 1px 8px; border-radius: 10px; }
 
-    .bubble { padding: 10px 14px; border-radius: 18px; font-size: 0.875rem; line-height: 1.5; white-space: pre-wrap; word-break: break-word; }
+    .bubble { padding: 10px 14px; border-radius: 18px; font-size: 0.875rem; line-height: 1.5; white-space: pre-wrap; word-break: break-word; transition: box-shadow 0.15s ease; }
+    .bubble:hover { box-shadow: 0 2px 8px rgba(0,0,0,0.10); }
     .bubble-mine { background: var(--sx-grand-rapids); color: #fff; border-bottom-right-radius: 4px; }
     .bubble-other { background: var(--sx-page-bg); color: var(--sx-text-primary); border: 1px solid var(--sx-border); border-bottom-left-radius: 4px; }
     .bubble-other.agent-bubble { background: #f0edfb; border-color: #d4cef0; }
@@ -91,7 +107,8 @@ import { PriorityTagComponent } from '../../../core/components/priority-tag/prio
     .chat-textarea::placeholder { color: var(--sx-text-muted); }
     .send-fab { background: var(--sx-grand-rapids); color: #fff; border: none; border-radius: 50%; width: 32px; height: 32px; min-width: 32px; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: background 0.2s ease, transform 0.15s ease; }
     .send-fab mat-icon { font-size: 18px; width: 18px; height: 18px; }
-    .send-fab:hover:not(:disabled) { background: var(--sx-incubi-darkness); transform: scale(1.05); }
+    .send-fab:hover:not(:disabled) { background: var(--sx-incubi-darkness); transform: scale(1.08); }
+    .send-fab:active:not(:disabled) { animation: sendPulse 0.25s ease forwards; }
     .send-fab:disabled { background: var(--sx-border); color: var(--sx-text-muted); cursor: not-allowed; }
 
     .details-card h3 { margin: 0 0 1rem; font-size: 0.9375rem; font-weight: 500; color: var(--sx-text-primary); }
