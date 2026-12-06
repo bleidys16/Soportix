@@ -27,10 +27,6 @@ import { PriorityTagComponent } from '../../../core/components/priority-tag/prio
     <!-- Top Toolbar & Breadcrumb -->
     <div class="dash-top-bar">
       <div class="dash-breadcrumb">
-        <a routerLink="/dashboard" class="back-link">
-          <mat-icon>chevron_left</mat-icon> Volver
-        </a>
-        <span class="crumb-separator">/</span>
         <span class="crumb-current">Inicio / Tickets</span>
       </div>
 
@@ -153,8 +149,16 @@ import { PriorityTagComponent } from '../../../core/components/priority-tag/prio
               </div>
             } @empty {
               <div class="empty-tickets">
-                <mat-icon class="empty-icon">confirmation_number</mat-icon>
-                <p>No hay tickets que coincidan con los filtros seleccionados.</p>
+                @if (ticketsLoading()) {
+                  <mat-icon class="empty-icon">hourglass_empty</mat-icon>
+                  <p>Cargando tickets...</p>
+                } @else if (ticketsError()) {
+                  <mat-icon class="empty-icon">error_outline</mat-icon>
+                  <p>No se pudieron cargar los tickets. Intenta recargar la página.</p>
+                } @else {
+                  <mat-icon class="empty-icon">confirmation_number</mat-icon>
+                  <p>No hay tickets que coincidan con los filtros seleccionados.</p>
+                }
               </div>
             }
           </div>
@@ -190,7 +194,11 @@ import { PriorityTagComponent } from '../../../core/components/priority-tag/prio
                   </tr>
                 } @empty {
                   <tr>
-                    <td colspan="7" class="empty-table-td">No se encontraron tickets con los filtros aplicados.</td>
+                    <td colspan="7" class="empty-table-td">
+                      @if (ticketsLoading()) { Cargando tickets... }
+                      @else if (ticketsError()) { Error al cargar tickets. Recarga la página. }
+                      @else { No se encontraron tickets con los filtros aplicados. }
+                    </td>
                   </tr>
                 }
               </tbody>
@@ -199,19 +207,21 @@ import { PriorityTagComponent } from '../../../core/components/priority-tag/prio
         }
 
         <!-- Pagination Footer -->
-        <div class="tickets-pagination">
-          <div class="nav-btn-group">
-            <button class="pag-btn" [disabled]="currentPage() === 1" (click)="changePage(-1)">Anterior</button>
-            <button class="pag-btn active" [disabled]="currentPage() * pageSize >= filteredTickets().length" (click)="changePage(1)">Siguiente</button>
+        @if (filteredTickets().length > pageSize) {
+          <div class="tickets-pagination">
+            <div class="nav-btn-group">
+              <button class="pag-btn" [disabled]="currentPage() === 1" (click)="changePage(-1)">Anterior</button>
+              <button class="pag-btn active" [disabled]="currentPage() * pageSize >= filteredTickets().length" (click)="changePage(1)">Siguiente</button>
+            </div>
+            <div class="page-numbers">
+              <span class="pag-nav-arrow" (click)="setPage(1)">&laquo;</span>
+              @for (p of totalPagesArray(); track p) {
+                <span class="pag-num" [class.active]="currentPage() === p" (click)="setPage(p)">{{ p }}</span>
+              }
+              <span class="pag-nav-arrow" (click)="setPage(totalPagesArray().length)">&raquo;</span>
+            </div>
           </div>
-          <div class="page-numbers">
-            <span class="pag-nav-arrow" (click)="setPage(1)">&laquo;</span>
-            @for (p of totalPagesArray(); track p) {
-              <span class="pag-num" [class.active]="currentPage() === p" (click)="setPage(p)">{{ p }}</span>
-            }
-            <span class="pag-nav-arrow" (click)="setPage(totalPagesArray().length)">&raquo;</span>
-          </div>
-        </div>
+        }
       </section>
 
       <!-- RIGHT COLUMN: KPI Stat Cards & Widgets -->
@@ -225,7 +235,7 @@ import { PriorityTagComponent } from '../../../core/components/priority-tag/prio
             </div>
             <div class="kpi-card-body">
               <span class="kpi-label">Todos los Tickets</span>
-              <div class="kpi-value">{{ stats().total }}</div>
+              <div class="kpi-value">@if (statsLoading()) { <span class="kpi-skel"></span> } @else { {{ stats().total }} }</div>
             </div>
             <div class="kpi-card-footer">
               <div class="stacked-avatars">
@@ -243,7 +253,7 @@ import { PriorityTagComponent } from '../../../core/components/priority-tag/prio
             </div>
             <div class="kpi-card-body">
               <span class="kpi-label">Tickets Pendientes</span>
-              <div class="kpi-value">{{ stats().open + stats().in_progress }}</div>
+              <div class="kpi-value">@if (statsLoading()) { <span class="kpi-skel"></span> } @else { {{ stats().open + stats().in_progress }} }</div>
             </div>
             <div class="kpi-card-footer">
               <div class="stacked-avatars">
@@ -260,7 +270,7 @@ import { PriorityTagComponent } from '../../../core/components/priority-tag/prio
             </div>
             <div class="kpi-card-body">
               <span class="kpi-label">Tickets Completados</span>
-              <div class="kpi-value">{{ stats().closed }}</div>
+              <div class="kpi-value">@if (statsLoading()) { <span class="kpi-skel"></span> } @else { {{ stats().closed }} }</div>
             </div>
             <div class="kpi-card-footer">
               <div class="stacked-avatars">
@@ -278,7 +288,7 @@ import { PriorityTagComponent } from '../../../core/components/priority-tag/prio
             </div>
             <div class="kpi-card-body">
               <span class="kpi-label">Tickets Abiertos</span>
-              <div class="kpi-value">{{ stats().open }}</div>
+              <div class="kpi-value">@if (statsLoading()) { <span class="kpi-skel"></span> } @else { {{ stats().open }} }</div>
             </div>
           </div>
         </div>
@@ -288,7 +298,9 @@ import { PriorityTagComponent } from '../../../core/components/priority-tag/prio
           <div class="widget-header">
             <h3>Top Categorías</h3>
             <div class="widget-controls">
-              <a routerLink="/admin/categorias" class="view-all-link">Ver todas</a>
+              @if (auth.getUserRole() === 'admin') {
+                <a routerLink="/admin/categorias" class="view-all-link">Ver todas</a>
+              }
             </div>
           </div>
           <div class="category-pills-list">
@@ -1113,6 +1125,23 @@ import { PriorityTagComponent } from '../../../core/components/priority-tag/prio
       }
     }
 
+    // ─── Loading Skeleton ─────────────────────────────────────────────────────
+    @keyframes shimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    .kpi-skel {
+      display: inline-block;
+      width: 48px;
+      height: 32px;
+      border-radius: 6px;
+      background: linear-gradient(90deg, rgba(255,255,255,0.15) 25%, rgba(255,255,255,0.35) 50%, rgba(255,255,255,0.15) 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.4s infinite;
+      vertical-align: middle;
+    }
+
     @media (max-width: 1100px) {
       .dashboard-main-grid {
         grid-template-columns: 1fr;
@@ -1169,6 +1198,9 @@ export class DashboardPage implements OnInit {
   stats = signal<DashboardStats>({ total: 0, open: 0, in_progress: 0, closed: 0, avg_close_days: null });
   topCategories = signal<CategoryCount[]>([]);
   allTickets = signal<Ticket[]>([]);
+  statsLoading = signal(true);
+  ticketsLoading = signal(true);
+  ticketsError = signal(false);
 
   // Interactive Signals
   viewMode = signal<'grid' | 'table'>('grid');
@@ -1245,19 +1277,31 @@ export class DashboardPage implements OnInit {
   });
 
   ngOnInit() {
-    this.dashboardService.getStats().subscribe((s) => {
-      this.stats.set(s);
+    this.dashboardService.getStats().subscribe({
+      next: (s) => {
+        this.stats.set(s);
+        this.statsLoading.set(false);
+      },
+      error: () => {
+        this.statsLoading.set(false);
+        this.snackBar.open('No se pudieron cargar las estadísticas.', 'OK', { duration: 4000 });
+      },
     });
 
-    this.dashboardService.getByCategory().subscribe((cats) => {
-      this.topCategories.set(cats);
+    this.dashboardService.getByCategory().subscribe({
+      next: (cats) => this.topCategories.set(cats),
+      error: () => {},
     });
 
-    // pageSize acotado (tope del backend: 500): este widget filtra/pagina en el
-    // cliente sobre todo lo cargado, así que se trae "todo" pero con un límite
-    // real en vez de una consulta verdaderamente ilimitada.
-    this.ticketService.getAll({ pageSize: 500 }).subscribe((page: any) => {
-      this.allTickets.set(Array.isArray(page) ? page : (page.results ?? []));
+    this.ticketService.getAll({ pageSize: 500 }).subscribe({
+      next: (page: any) => {
+        this.allTickets.set(Array.isArray(page) ? page : (page.results ?? []));
+        this.ticketsLoading.set(false);
+      },
+      error: () => {
+        this.ticketsError.set(true);
+        this.ticketsLoading.set(false);
+      },
     });
   }
 

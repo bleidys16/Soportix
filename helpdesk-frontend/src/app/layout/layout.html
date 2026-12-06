@@ -46,6 +46,7 @@
         [matMenuTriggerFor]="userMenu"
         [matTooltip]="username() ?? ''"
         matTooltipPosition="right"
+        [style.background]="avatarColor()"
       >
         {{ initials() }}
       </div>
@@ -132,7 +133,7 @@
             </a>
           }
           <mat-divider></mat-divider>
-          <button mat-menu-item (click)="logout()">
+          <button mat-menu-item (click)="confirmLogout()">
             <mat-icon class="text-danger">logout</mat-icon>
             <span>Cerrar sesión</span>
           </button>
@@ -140,7 +141,7 @@
 
         <!-- User Profile Trigger -->
         <button class="user-profile-btn" [matMenuTriggerFor]="userMenu" aria-label="Menú de usuario">
-          <div class="user-avatar-mini">{{ initials() }}</div>
+          <div class="user-avatar-mini" [style.background]="avatarColor()">{{ initials() }}</div>
           <div class="user-name">{{ username() }}</div>
           <mat-icon class="chevron">expand_more</mat-icon>
         </button>
@@ -151,7 +152,7 @@
             <p class="header-role">{{ roleLabel[userRole() ?? ''] || (userRole() | titlecase) }}</p>
           </div>
           <mat-divider></mat-divider>
-          <button mat-menu-item (click)="logout()" class="logout-menu-item">
+          <button mat-menu-item (click)="confirmLogout()" class="logout-menu-item">
             <mat-icon>logout</mat-icon>
             <span>Cerrar sesión</span>
           </button>

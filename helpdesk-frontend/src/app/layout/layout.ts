@@ -8,6 +8,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatDividerModule } from '@angular/material/divider';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { map } from 'rxjs/operators';
 import { AuthService } from '../core/auth/auth';
@@ -92,6 +93,18 @@ export class Layout implements OnInit {
     this.adminItems.filter((item) => item.roles.includes(this.userRole() ?? ''))
   );
 
+  protected readonly avatarColor = computed(() => {
+    const name = this.username() ?? 'U';
+    let hash = 0;
+    for (let i = 0; i < name.length; i++) {
+      hash = name.charCodeAt(i) + ((hash << 5) - hash);
+    }
+    const h = Math.abs(hash) % 360;
+    return `hsl(${h}, 55%, 42%)`;
+  });
+
+  private snackBar = inject(MatSnackBar);
+
   constructor(private auth: AuthService) {}
 
   ngOnInit() {
@@ -149,5 +162,13 @@ export class Layout implements OnInit {
 
   logout(): void {
     this.auth.logout();
+  }
+
+  confirmLogout(): void {
+    const ref = this.snackBar.open('¿Cerrar sesión?', 'Sí, salir', {
+      duration: 5000,
+      panelClass: 'logout-snack',
+    });
+    ref.onAction().subscribe(() => this.auth.logout());
   }
 }
