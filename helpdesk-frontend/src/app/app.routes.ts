@@ -13,11 +13,13 @@ export const routes: Routes = [
   {
     path: 'login',
     title: 'Iniciar sesión - Soportix',
+    canActivate: [guestGuard],
     loadComponent: () => import('./auth/login/login').then((m) => m.Login),
   },
   {
     path: 'register',
     title: 'Crear cuenta - Soportix',
+    canActivate: [guestGuard],
     loadComponent: () => import('./auth/register/register').then((m) => m.Register),
   },
   {

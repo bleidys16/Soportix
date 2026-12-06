@@ -12,7 +12,7 @@ from django_filters.rest_framework import DjangoFilterBackend
 from config.pagination import StandardResultsSetPagination
 from .models import Category, Ticket, Comment, CannedResponse, Attachment, Notification
 from .serializers import (
-    CategorySerializer, TicketSerializer, CommentSerializer,
+    CategorySerializer, TicketSerializer, TicketListSerializer, CommentSerializer,
     CannedResponseSerializer, AttachmentSerializer, NotificationSerializer,
 )
 from .permissions import IsAdminUser, IsAgentUser, IsOwnerOrStaff, DenyDemoWrites
@@ -40,11 +40,15 @@ class CategoryViewSet(viewsets.ModelViewSet):
             )
 
 class TicketViewSet(viewsets.ModelViewSet):
-    serializer_class = TicketSerializer
     pagination_class = StandardResultsSetPagination
     filter_backends = [DjangoFilterBackend, SearchFilter]
     filterset_fields = ['status', 'priority', 'category', 'assigned_to']
     search_fields = ['title', 'description']
+
+    def get_serializer_class(self):
+        if self.action == 'list':
+            return TicketListSerializer
+        return TicketSerializer
 
     def get_permissions(self):
         if self.action == 'destroy':
@@ -53,11 +57,14 @@ class TicketViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         user = self.request.user
-        base = (
-            Ticket.objects
-            .select_related('category', 'created_by', 'assigned_to')
-            .prefetch_related('comments__author__profile', 'attachments__uploaded_by')
-        )
+        if self.action == 'list':
+            base = Ticket.objects.select_related('category', 'created_by', 'assigned_to')
+        else:
+            base = (
+                Ticket.objects
+                .select_related('category', 'created_by', 'assigned_to')
+                .prefetch_related('comments__author__profile', 'attachments__uploaded_by')
+            )
         if user.profile.role == 'user':
             return base.filter(created_by=user).order_by('-created_at')
         return base.order_by('-created_at')

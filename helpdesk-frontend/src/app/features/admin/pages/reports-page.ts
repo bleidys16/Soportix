@@ -57,8 +57,7 @@ export interface AgentPerformanceItem {
         </div>
         <div class="kpi-main-val">{{ stats().total }}</div>
         <div class="kpi-footer-note">
-          <span class="trend-badge positive"><mat-icon>trending_up</mat-icon> +12%</span>
-          <span class="note-txt">vs. período anterior</span>
+          <span class="note-txt">Historial completo</span>
         </div>
       </div>
 
@@ -70,7 +69,7 @@ export interface AgentPerformanceItem {
         </div>
         <div class="kpi-main-val">{{ resolutionRate() }}%</div>
         <div class="kpi-progress-bar">
-          <div class="progress-fill" [style.width.%]="resolutionRate()"></div>
+          <div class="progress-fill" [style.transform]="'scaleX(' + (+resolutionRate() / 100) + ')'"></div>
         </div>
       </div>
 
@@ -94,11 +93,9 @@ export interface AgentPerformanceItem {
         </div>
         <div class="kpi-main-val">{{ csatAverage() }} <span class="unit">/ 5.0</span></div>
         <div class="star-rating-row">
-          <mat-icon class="star filled">star</mat-icon>
-          <mat-icon class="star filled">star</mat-icon>
-          <mat-icon class="star filled">star</mat-icon>
-          <mat-icon class="star filled">star</mat-icon>
-          <mat-icon class="star half">star_half</mat-icon>
+          @for (icon of csatStars(); track $index) {
+            <mat-icon class="star" [class.filled]="icon === 'star'" [class.half]="icon === 'star_half'">{{ icon }}</mat-icon>
+          }
           <span class="csat-count">({{ csatCount() }} evaluaciones)</span>
         </div>
       </div>
@@ -134,7 +131,7 @@ export interface AgentPerformanceItem {
                 <span class="cat-val">{{ cat.count }} tickets</span>
               </div>
               <div class="cat-bar-bg">
-                <div class="cat-bar-fill" [style.width.%]="getCategoryPercentage(cat.count)" [style.background]="getCategoryColor(cat.id)"></div>
+                <div class="cat-bar-fill" [style.transform]="'scaleX(' + (getCategoryPercentage(cat.count) / 100) + ')'" [style.background]="getCategoryColor(cat.id)"></div>
               </div>
             </div>
           } @empty {
@@ -413,9 +410,11 @@ export interface AgentPerformanceItem {
 
       .progress-fill {
         height: 100%;
+        width: 100%;
         background: linear-gradient(90deg, var(--sx-grand-rapids), var(--sx-reef-waters));
         border-radius: 4px;
-        transition: width 0.4s ease;
+        transform-origin: left center;
+        transition: transform 0.4s ease;
       }
     }
 
@@ -534,8 +533,10 @@ export interface AgentPerformanceItem {
 
         .cat-bar-fill {
           height: 100%;
+          width: 100%;
           border-radius: 4px;
-          transition: width 0.4s ease;
+          transform-origin: left center;
+          transition: transform 0.4s ease;
         }
       }
     }
@@ -687,8 +688,40 @@ export class ReportsPage implements OnInit {
   trendDatasets = signal<{ label: string; data: number[]; color: string }[]>([]);
 
   statusLabels = ['Abiertos', 'En Proceso', 'Cerrados'];
-  statusColors = ['#0E21A0', '#FF6F61', '#4D2FB2'];  // Soportix palette: navy, coral, purple
+  statusColors = ['#0E21A0', '#FF6F61', '#4D2FB2'];
   statusData = signal<number[]>([]);
+
+  private closedTickets = signal<Ticket[]>([]);
+
+  private filteredClosedByPeriod = computed(() => {
+    const tickets = this.closedTickets();
+    const period = this.selectedPeriod();
+    if (period === 'all') return tickets;
+    const days = period === '7d' ? 7 : 30;
+    const cutoff = new Date();
+    cutoff.setDate(cutoff.getDate() - days);
+    return tickets.filter((t) => new Date(t.created_at) >= cutoff);
+  });
+
+  private csatRated = computed(() =>
+    this.filteredClosedByPeriod().filter((t) => t.csat_rating != null)
+  );
+
+  csatAverage = computed(() => {
+    const rated = this.csatRated();
+    if (!rated.length) return '—';
+    const sum = rated.reduce((acc, t) => acc + (t.csat_rating ?? 0), 0);
+    return (sum / rated.length).toFixed(1);
+  });
+
+  csatCount = computed(() => this.csatRated().length);
+
+  csatStars = computed(() => {
+    const val = parseFloat(this.csatAverage()) || 0;
+    return [1, 2, 3, 4, 5].map((i) =>
+      val >= i ? 'star' : val >= i - 0.5 ? 'star_half' : 'star_border'
+    );
+  });
 
   // Resolution Rate %
   resolutionRate = computed(() => {
@@ -696,10 +729,6 @@ export class ReportsPage implements OnInit {
     if (!s.total) return '0.0';
     return ((s.closed / s.total) * 100).toFixed(1);
   });
-
-  // CSAT Score
-  csatAverage = computed(() => '4.8');
-  csatCount = computed(() => this.stats().closed || 12);
 
   // Agent Performance Listing (conteos ya agregados por el backend, sin traer todos los tickets)
   agentPerformances = computed<AgentPerformanceItem[]>(() => {
@@ -731,6 +760,10 @@ export class ReportsPage implements OnInit {
     });
 
     this.dashboardService.getTicketsTrend().subscribe((trend) => this.buildTrend(trend));
+
+    this.ticketService.getAll({ status: 'closed', pageSize: 500 }).subscribe((page) => {
+      this.closedTickets.set(page.results);
+    });
   }
 
   getCategoryPercentage(count: number): number {

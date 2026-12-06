@@ -46,6 +46,15 @@ class Ticket(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
+    class Meta:
+        indexes = [
+            models.Index(fields=['status']),
+            models.Index(fields=['priority']),
+            models.Index(fields=['-created_at']),
+            models.Index(fields=['assigned_to']),
+            models.Index(fields=['created_by']),
+        ]
+
     def __str__(self):
         return f"#{self.id} - {self.title} ({self.get_status_display()})"
 

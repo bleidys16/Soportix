@@ -59,6 +59,25 @@ class AttachmentSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError('El archivo no puede superar los 10 MB.')
         return value
 
+class TicketListSerializer(serializers.ModelSerializer):
+    """Lightweight serializer for the list action — no nested comments or attachments."""
+    created_by_username = serializers.CharField(source='created_by.username', read_only=True)
+    assigned_to_username = serializers.CharField(source='assigned_to.username', read_only=True)
+    category_name = serializers.CharField(source='category.name', read_only=True)
+
+    class Meta:
+        model = Ticket
+        fields = [
+            'id', 'title', 'status', 'priority',
+            'created_by', 'created_by_username',
+            'assigned_to', 'assigned_to_username',
+            'category', 'category_name',
+            'csat_rating',
+            'created_at', 'updated_at',
+        ]
+        read_only_fields = ['created_by', 'created_at', 'updated_at']
+
+
 class TicketSerializer(serializers.ModelSerializer):
     created_by_username = serializers.CharField(source='created_by.username', read_only=True)
     assigned_to_username = serializers.CharField(source='assigned_to.username', read_only=True)

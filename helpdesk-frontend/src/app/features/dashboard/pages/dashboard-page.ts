@@ -6,6 +6,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { AuthService } from '../../../core/auth/auth';
 import { DashboardService, DashboardStats, CategoryCount } from '../../../core/services/dashboard.service';
 import { TicketService } from '../../../core/services/ticket.service';
@@ -23,9 +24,6 @@ import { PriorityTagComponent } from '../../../core/components/priority-tag/prio
     StatusBadgeComponent, PriorityTagComponent,
   ],
   template: `
-    <!-- Hidden File Input for Import -->
-    <input type="file" #fileInput style="display: none;" accept=".csv,.json" (change)="handleFileImport($event)" />
-
     <!-- Top Toolbar & Breadcrumb -->
     <div class="dash-top-bar">
       <div class="dash-breadcrumb">
@@ -37,9 +35,6 @@ import { PriorityTagComponent } from '../../../core/components/priority-tag/prio
       </div>
 
       <div class="dash-actions">
-        <button mat-button class="action-btn import-btn" (click)="fileInput.click()">
-          <mat-icon>file_download</mat-icon> Importar
-        </button>
         <button mat-button class="action-btn export-btn" (click)="exportTicketsCSV()">
           <mat-icon>file_upload</mat-icon> Exportar
         </button>
@@ -276,20 +271,14 @@ import { PriorityTagComponent } from '../../../core/components/priority-tag/prio
             </div>
           </div>
 
-          <!-- Cancelled Tickets Card -->
-          <div class="kpi-card card-cancelled">
+          <!-- Open Tickets Card -->
+          <div class="kpi-card card-cancelled" (click)="selectedStatus.set('open')">
             <div class="kpi-card-header">
-              <mat-icon class="kpi-icon-bare">cancel</mat-icon>
+              <mat-icon class="kpi-icon-bare">inbox</mat-icon>
             </div>
             <div class="kpi-card-body">
-              <span class="kpi-label">Tickets Cancelados</span>
-              <div class="kpi-value">0</div>
-            </div>
-            <div class="kpi-card-footer">
-              <div class="stacked-avatars">
-                <div class="avatar-circle">AN</div>
-                <div class="avatar-circle">BT</div>
-              </div>
+              <span class="kpi-label">Tickets Abiertos</span>
+              <div class="kpi-value">{{ stats().open }}</div>
             </div>
           </div>
         </div>
@@ -1175,6 +1164,7 @@ export class DashboardPage implements OnInit {
   private dashboardService = inject(DashboardService);
   private ticketService = inject(TicketService);
   private router = inject(Router);
+  private snackBar = inject(MatSnackBar);
 
   stats = signal<DashboardStats>({ total: 0, open: 0, in_progress: 0, closed: 0, avg_close_days: null });
   topCategories = signal<CategoryCount[]>([]);
@@ -1294,7 +1284,7 @@ export class DashboardPage implements OnInit {
   exportTicketsCSV() {
     const tickets = this.filteredTickets();
     if (!tickets.length) {
-      alert('No hay tickets para exportar con los filtros actuales.');
+      this.snackBar.open('No hay tickets para exportar con los filtros actuales.', 'OK', { duration: 4000 });
       return;
     }
 
@@ -1320,14 +1310,6 @@ export class DashboardPage implements OnInit {
     document.body.removeChild(link);
   }
 
-  // Handle File Import
-  handleFileImport(event: Event) {
-    const input = event.target as HTMLInputElement;
-    if (input.files && input.files[0]) {
-      const file = input.files[0];
-      alert(`Archivo "${file.name}" cargado exitosamente. Procesando actualización de tickets...`);
-    }
-  }
 }
 
 
