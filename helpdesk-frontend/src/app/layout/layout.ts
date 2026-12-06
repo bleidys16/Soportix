@@ -49,6 +49,7 @@ export class Layout implements OnInit {
   private router = inject(Router);
   private breakpointObserver = inject(BreakpointObserver);
   private notificationService = inject(NotificationService);
+  private auth = inject(AuthService);
 
   protected readonly isMobile = toSignal(
     this.breakpointObserver.observe(MOBILE_BREAKPOINT).pipe(map((r) => r.matches)),
@@ -77,8 +78,8 @@ export class Layout implements OnInit {
   ];
 
   protected readonly userRole = computed(() => this.auth.getUserRole());
-  protected readonly username = computed(() => this.auth.getUsername());
-  protected readonly initials = computed(() => (this.username() ?? '?').slice(0, 2).toUpperCase());
+  protected readonly username = signal<string | null>(this.auth.getUsername());
+  protected readonly initials = computed(() => (this.username() ?? '').slice(0, 2).toUpperCase() || '👤'.slice(0, 1));
 
   protected readonly roleLabel: Record<string, string> = {
     user: 'Usuario final',
@@ -105,10 +106,13 @@ export class Layout implements OnInit {
 
   private snackBar = inject(MatSnackBar);
 
-  constructor(private auth: AuthService) {}
-
   ngOnInit() {
     this.loadNotifications();
+    if (!this.username()) {
+      this.auth.resolveUsername().subscribe((name) => {
+        if (name) this.username.set(name);
+      });
+    }
   }
 
   loadNotifications() {

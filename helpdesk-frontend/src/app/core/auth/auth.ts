@@ -1,8 +1,8 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
-import { Observable, throwError } from 'rxjs';
-import { map, tap } from 'rxjs/operators';
+import { Observable, throwError, of } from 'rxjs';
+import { map, tap, catchError } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 import { DashboardService } from '../services/dashboard.service';
 
@@ -104,5 +104,19 @@ export class AuthService {
 
   isAuthenticated(): boolean {
     return !!this.getToken();
+  }
+
+  /** Si el username no está en storage, lo fetcha del API y lo persiste. */
+  resolveUsername(): Observable<string | null> {
+    const stored = this.getUsername();
+    if (stored) return of(stored);
+    const id = this.getUserId();
+    if (!id) return of(null);
+    const storage = localStorage.getItem('access_token') ? localStorage : sessionStorage;
+    return this.http.get<{ username: string }>(`${this.apiUrl}/users/${id}/`).pipe(
+      tap((u) => storage.setItem('username', u.username)),
+      map((u) => u.username),
+      catchError(() => of(null)),
+    );
   }
 }

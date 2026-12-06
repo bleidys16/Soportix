@@ -90,8 +90,8 @@ import { PriorityTagComponent } from '../../../core/components/priority-tag/prio
           <div class="ticket-cards-list">
             @for (t of displayedTickets(); track t.id) {
               <div class="ticket-card" [routerLink]="['/tickets', t.id]">
-                <div class="ticket-card-thumb">
-                  <img [src]="getTicketImage(t.id)" alt="Preview Ticket" />
+                <div class="ticket-card-thumb" [class]="'ticket-card-thumb thumb-' + (t.priority || 'low')">
+                  <mat-icon class="thumb-icon">{{ t.status === 'closed' ? 'check_circle' : t.status === 'in_progress' ? 'work' : 'inbox' }}</mat-icon>
                 </div>
                 <div class="ticket-card-content">
                   <div class="ticket-card-top">
@@ -579,17 +579,29 @@ import { PriorityTagComponent } from '../../../core/components/priority-tag/prio
     }
 
     .ticket-card-thumb {
-      width: 140px;
-      height: 120px;
+      width: 120px;
+      height: 100px;
       border-radius: 12px;
-      overflow: hidden;
       flex-shrink: 0;
-      background: #f0f3f6;
+      display: flex;
+      align-items: center;
+      justify-content: center;
 
-      img {
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
+      &.thumb-high {
+        background: linear-gradient(135deg, var(--sx-coral) 0%, #c0392b 100%);
+      }
+      &.thumb-medium {
+        background: linear-gradient(135deg, var(--sx-reef-waters) 0%, var(--sx-grand-rapids) 100%);
+      }
+      &.thumb-low {
+        background: linear-gradient(135deg, var(--sx-grand-rapids) 0%, var(--sx-incubi-darkness) 100%);
+      }
+
+      .thumb-icon {
+        font-size: 40px;
+        width: 40px;
+        height: 40px;
+        color: rgba(255, 255, 255, 0.85);
       }
     }
 
@@ -927,9 +939,9 @@ import { PriorityTagComponent } from '../../../core/components/priority-tag/prio
         background: linear-gradient(135deg, var(--sx-grand-rapids) 0%, var(--sx-incubi-darkness) 100%);
       }
 
-      // Coral pleno: tarjeta cancelada usa coral + degradado cálido
+      // Lavanda → púrpura: tarjeta abiertos usa paleta fría para diferenciarse del coral
       &.card-cancelled {
-        background: linear-gradient(135deg, #ff9a7b 0%, var(--sx-coral) 100%);
+        background: linear-gradient(135deg, var(--sx-reef-waters) 0%, var(--sx-grand-rapids) 100%);
         color: #ffffff;
 
         .stacked-avatars .avatar-circle {
@@ -1163,7 +1175,7 @@ import { PriorityTagComponent } from '../../../core/components/priority-tag/prio
 
         .ticket-card-thumb {
           width: 100%;
-          height: 140px;
+          height: 100px;
         }
       }
 
@@ -1211,14 +1223,6 @@ export class DashboardPage implements OnInit {
   currentPage = signal<number>(1);
   pageSize = 8;
 
-  private ticketImages = [
-    '/features/tickets.webp',
-    '/features/adjuntos.webp',
-    '/features/dashboard.webp',
-    '/features/categorias.webp',
-    '/features/respuestas.webp',
-    '/features/csat.webp',
-  ];
 
   // Computed signal that dynamically filters tickets based on all interactive controls
   filteredTickets = computed(() => {
@@ -1303,10 +1307,6 @@ export class DashboardPage implements OnInit {
         this.ticketsLoading.set(false);
       },
     });
-  }
-
-  getTicketImage(id: number): string {
-    return this.ticketImages[id % this.ticketImages.length];
   }
 
   ticketCode(id: number): string {
