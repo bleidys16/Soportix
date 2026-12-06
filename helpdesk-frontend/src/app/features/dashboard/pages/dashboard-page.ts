@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal, computed, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit, inject, signal, computed, effect, ChangeDetectionStrategy } from '@angular/core';
 import { RouterLink, Router } from '@angular/router';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -1218,10 +1218,15 @@ export class DashboardPage implements OnInit {
       list = list.filter((t) => new Date(t.created_at) <= endDay);
     }
 
-    // Reset pagination whenever filters change
-    this.currentPage.set(1);
-
     return list;
+  });
+
+  private readonly _filterResetEffect = effect(() => {
+    this.selectedStatus();
+    this.selectedCategory();
+    this.startDate();
+    this.endDate();
+    this.currentPage.set(1);
   });
 
   // Displayed tickets for current page
@@ -1251,8 +1256,8 @@ export class DashboardPage implements OnInit {
     // pageSize acotado (tope del backend: 500): este widget filtra/pagina en el
     // cliente sobre todo lo cargado, así que se trae "todo" pero con un límite
     // real en vez de una consulta verdaderamente ilimitada.
-    this.ticketService.getAll({ pageSize: 500 }).subscribe((page) => {
-      this.allTickets.set(page.results);
+    this.ticketService.getAll({ pageSize: 500 }).subscribe((page: any) => {
+      this.allTickets.set(Array.isArray(page) ? page : (page.results ?? []));
     });
   }
 
