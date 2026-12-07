@@ -131,11 +131,16 @@ export class Layout implements OnInit {
     });
   }
 
-  markNotificationAsRead(id: number): void {
-    this.notificationService.markRead(id).subscribe({
+  openNotification(notification: AppNotification): void {
+    if (notification.ticket) {
+      // `aviso` hace que el detalle se refresque aunque ya se esté viendo ese ticket.
+      this.router.navigate(['/tickets', notification.ticket], { queryParams: { aviso: notification.id } });
+    }
+    if (notification.is_read) return;
+    this.notificationService.markRead(notification.id).subscribe({
       next: () => {
         this.notifications.update((list) =>
-          list.map((n) => (n.id === id ? { ...n, is_read: true } : n))
+          list.map((n) => (n.id === notification.id ? { ...n, is_read: true } : n))
         );
       },
       error: () => {},

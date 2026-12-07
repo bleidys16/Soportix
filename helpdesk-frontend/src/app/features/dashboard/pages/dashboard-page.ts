@@ -91,6 +91,7 @@ import { PriorityTagComponent } from '../../../core/components/priority-tag/prio
             <mat-form-field appearance="outline" subscriptSizing="dynamic" class="filter-select-field">
               <mat-select [value]="selectedStatus()" (selectionChange)="selectedStatus.set($event.value)">
                 <mat-option value="all">Todos los Tickets</mat-option>
+                <mat-option value="pending">Pendientes</mat-option>
                 <mat-option value="open">Abiertos</mat-option>
                 <mat-option value="in_progress">En Proceso</mat-option>
                 <mat-option value="closed">Cerrados</mat-option>
@@ -253,15 +254,15 @@ import { PriorityTagComponent } from '../../../core/components/priority-tag/prio
             </div>
             <div class="kpi-card-footer">
               <div class="stacked-avatars">
-                <div class="avatar-circle">JD</div>
-                <div class="avatar-circle">CR</div>
-                <div class="avatar-circle">AL</div>
+                @for (a of cardAvatars().all; track a.name) {
+                  <div class="avatar-circle" [title]="a.name">{{ a.initials }}</div>
+                }
               </div>
             </div>
           </div>
 
           <!-- Pending Tickets Card -->
-          <div class="kpi-card card-pending" (click)="selectedStatus.set('in_progress')">
+          <div class="kpi-card card-pending" (click)="selectedStatus.set('pending')">
             <div class="kpi-card-header">
               <mat-icon class="kpi-icon-bare">hourglass_top</mat-icon>
             </div>
@@ -271,8 +272,9 @@ import { PriorityTagComponent } from '../../../core/components/priority-tag/prio
             </div>
             <div class="kpi-card-footer">
               <div class="stacked-avatars">
-                <div class="avatar-circle">MR</div>
-                <div class="avatar-circle">SK</div>
+                @for (a of cardAvatars().pending; track a.name) {
+                  <div class="avatar-circle" [title]="a.name">{{ a.initials }}</div>
+                }
               </div>
             </div>
           </div>
@@ -288,9 +290,9 @@ import { PriorityTagComponent } from '../../../core/components/priority-tag/prio
             </div>
             <div class="kpi-card-footer">
               <div class="stacked-avatars">
-                <div class="avatar-circle">VS</div>
-                <div class="avatar-circle">ZO</div>
-                <div class="avatar-circle">PA</div>
+                @for (a of cardAvatars().closed; track a.name) {
+                  <div class="avatar-circle" [title]="a.name">{{ a.initials }}</div>
+                }
               </div>
             </div>
           </div>
@@ -1285,7 +1287,9 @@ export class DashboardPage implements OnInit {
 
     // 1. Status Filter
     const st = this.selectedStatus();
-    if (st !== 'all') {
+    if (st === 'pending') {
+      list = list.filter((t) => t.status !== 'closed');
+    } else if (st !== 'all') {
       list = list.filter((t) => t.status === st);
     }
 
@@ -1310,6 +1314,19 @@ export class DashboardPage implements OnInit {
     }
 
     return list;
+  });
+
+  // Iniciales de quienes crearon los tickets de cada tarjeta (máximo 3).
+  cardAvatars = computed(() => {
+    const initials = (matches: (t: Ticket) => boolean) =>
+      [...new Set(this.allTickets().filter(matches).map((t) => t.created_by_username).filter((name) => !!name))]
+        .slice(0, 3)
+        .map((name) => ({ name, initials: name!.slice(0, 2).toUpperCase() }));
+    return {
+      all: initials(() => true),
+      pending: initials((t) => t.status !== 'closed'),
+      closed: initials((t) => t.status === 'closed'),
+    };
   });
 
   private readonly _filterResetEffect = effect(() => {

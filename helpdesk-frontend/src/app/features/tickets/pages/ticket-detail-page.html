@@ -3,6 +3,11 @@
 
   @if (loading()) {
     <div class="spinner"><mat-spinner diameter="40" /></div>
+  } @else if (loadError(); as message) {
+    <div class="sx-card empty-chat" role="alert">
+      <mat-icon>search_off</mat-icon>
+      <p>{{ message }}</p>
+    </div>
   } @else if (ticket(); as t) {
     <div class="detail-grid">
       <div class="main-column">
@@ -260,8 +265,8 @@
                   placeholder="Describe cómo se resolvió este ticket..."
                 ></textarea>
               </mat-form-field>
-              @if (closeError) {
-                <p class="error-message">{{ closeError }}</p>
+              @if (closeError(); as message) {
+                <p class="error-message">{{ message }}</p>
               }
               <div class="close-actions">
                 <button mat-button type="button" (click)="cancelClose()">Cancelar</button>

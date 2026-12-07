@@ -6,7 +6,8 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { forkJoin, of, switchMap } from 'rxjs';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { catchError, forkJoin, map, of, switchMap } from 'rxjs';
 import { TicketService } from '../../../core/services/ticket.service';
 import { CategoryService } from '../../../core/services/category.service';
 import { AttachmentService } from '../../../core/services/attachment.service';
@@ -42,7 +43,7 @@ import { TicketPriority } from '../../../core/models/ticket';
             <mat-form-field appearance="outline" class="full-width">
               <mat-label>Categoría</mat-label>
               <mat-select formControlName="category">
-                @for (cat of categories; track cat.id) {
+                @for (cat of categories(); track cat.id) {
                   <mat-option [value]="cat.id">{{ cat.name }}</mat-option>
                 }
               </mat-select>
@@ -217,9 +218,10 @@ export class TicketCreatePage implements OnInit {
   private categoryService = inject(CategoryService);
   private attachmentService = inject(AttachmentService);
   private auth = inject(AuthService);
+  private snackBar = inject(MatSnackBar);
 
   form: FormGroup;
-  categories: Category[] = [];
+  categories = signal<Category[]>([]);
   selectedFiles = signal<File[]>([]);
   submitting = signal(false);
   isDragging = false;
@@ -238,7 +240,7 @@ export class TicketCreatePage implements OnInit {
       this.router.navigate(['/tickets']);
       return;
     }
-    this.categoryService.getAll().subscribe((cats) => (this.categories = cats));
+    this.categoryService.getAll().subscribe((cats) => this.categories.set(cats));
   }
 
   setPriority(priority: TicketPriority) {
@@ -291,18 +293,32 @@ export class TicketCreatePage implements OnInit {
     const files = this.selectedFiles();
     this.ticketService.create(this.form.value).pipe(
       switchMap(ticket => {
-        if (!files.length) return of(null);
-        return forkJoin(files.map(f => this.attachmentService.upload(ticket.id, f)));
+        if (!files.length) return of({ ticket, failed: [] as string[] });
+        // Cada archivo falla por separado: el ticket ya existe y no hay que volver a crearlo.
+        const uploads = files.map(f => this.attachmentService.upload(ticket.id, f).pipe(
+          map(() => null),
+          catchError(() => of(f.name)),
+        ));
+        return forkJoin(uploads).pipe(
+          map(results => ({ ticket, failed: results.filter((name): name is string => name !== null) })),
+        );
       })
     ).subscribe({
-      next: () => {
+      next: ({ ticket, failed }) => {
         this.submitting.set(false);
-        this.router.navigate(['/tickets']);
+        if (!failed.length) {
+          this.router.navigate(['/tickets']);
+          return;
+        }
+        this.snackBar.open(
+          `El ticket se creó, pero no se pudo subir: ${failed.join(', ')}. Puedes adjuntarlo aquí.`,
+          'Cerrar',
+          { duration: 8000 },
+        );
+        this.router.navigate(['/tickets', ticket.id]);
       },
-      error: () => {
-        this.submitting.set(false);
-        this.router.navigate(['/tickets']);
-      },
+      // Se queda en el formulario con lo escrito; el motivo lo muestra el interceptor de errores.
+      error: () => this.submitting.set(false),
     });
   }
 }

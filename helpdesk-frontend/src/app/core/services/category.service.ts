@@ -15,9 +15,15 @@ export class CategoryService {
 
   constructor(private http: HttpClient) {}
 
-  getAll(): Observable<Category[]> {
+  /** Con `fresh` se vuelve a consultar: el conteo de tickets de cada categoría sí cambia. */
+  getAll({ fresh = false } = {}): Observable<Category[]> {
+    if (fresh) this.invalidate();
     if (!this.cachedAll) {
-      this.cachedAll = this.http.get<Category[]>(`${this.apiUrl}/`).pipe(shareReplay(1));
+      this.cachedAll = this.http.get<Category[]>(`${this.apiUrl}/`).pipe(
+        // Un fallo no debe quedar cacheado: el siguiente intento vuelve a pedir la lista.
+        tap({ error: () => this.invalidate() }),
+        shareReplay(1)
+      );
     }
     return this.cachedAll;
   }

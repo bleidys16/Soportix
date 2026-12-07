@@ -1,4 +1,9 @@
-import { Component, OnInit, inject, signal, computed } from '@angular/core';
+import { Component, OnInit, inject, signal, computed, DestroyRef } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { HttpContext, HttpErrorResponse } from '@angular/common/http';
+import { catchError, combineLatest, forkJoin, map, of, switchMap, tap } from 'rxjs';
+import { SILENT_ERRORS } from '../../../core/auth/error-interceptor';
+import { apiErrorMessage } from '../../../core/utils/api-error-message';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -177,6 +182,9 @@ export class TicketDetailPage implements OnInit {
   ticket = signal<Ticket | null>(null);
   comments = signal<Comment[]>([]);
   loading = signal(true);
+  loadError = signal<string | null>(null);
+  private currentId: number | null = null;
+  private destroyRef = inject(DestroyRef);
   newCommentBody = '';
   statuses: TicketStatus[] = ['open', 'in_progress', 'closed'];
   visibleStatuses = computed<TicketStatus[]>(() =>
@@ -190,7 +198,7 @@ export class TicketDetailPage implements OnInit {
 
   closingTicket = signal(false);
   resolutionNotes = '';
-  closeError: string | null = null;
+  closeError = signal<string | null>(null);
 
   selectedRating = signal(0);
   hoverRating = signal(0);
@@ -199,17 +207,62 @@ export class TicketDetailPage implements OnInit {
   csatSubmitting = signal(false);
 
   ngOnInit() {
-    const id = Number(this.route.snapshot.paramMap.get('id'));
-    this.ticketService.getById(id).subscribe((t) => {
-      this.ticket.set(t);
-      this.attachments.set(t.attachments ?? []);
-      this.loading.set(false);
-    });
-    this.commentService.getAll(id).subscribe((cs) => this.comments.set(cs));
+    // Se escucha la ruta (no solo se lee una vez) porque una notificación puede llevar a otro
+    // ticket, o refrescar este, sin que Angular vuelva a crear la página.
+    combineLatest([this.route.paramMap, this.route.queryParamMap])
+      .pipe(
+        map(([params]) => Number(params.get('id'))),
+        tap((id) => this.prepareFor(id)),
+        switchMap((id) =>
+          forkJoin({
+            // El fallo se explica en la propia página, sin aviso flotante.
+            ticket: this.ticketService.getById(id, new HttpContext().set(SILENT_ERRORS, true)),
+            comments: this.commentService.getAll(id).pipe(catchError(() => of([] as Comment[]))),
+          }).pipe(catchError((error: HttpErrorResponse) => of({ error })))
+        ),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe((result) => {
+        if ('error' in result) {
+          this.ticket.set(null);
+          this.loadError.set(
+            result.error.status === 404
+              ? 'Este ticket no existe o no tienes acceso a él.'
+              : apiErrorMessage(result.error)
+          );
+        } else {
+          this.ticket.set(result.ticket);
+          this.attachments.set(result.ticket.attachments ?? []);
+          this.comments.set(result.comments);
+        }
+        this.loading.set(false);
+      });
 
     if (this.userRole() === 'agent' || this.userRole() === 'admin') {
       this.cannedResponseService.getAll().subscribe((rs) => this.cannedResponses.set(rs));
     }
+  }
+
+  /** Al pasar a otro ticket se descarta lo del anterior; al refrescar el mismo se conserva lo escrito. */
+  private prepareFor(id: number) {
+    this.loadError.set(null);
+    if (id === this.currentId) return;
+    this.currentId = id;
+
+    this.loading.set(true);
+    this.ticket.set(null);
+    this.comments.set([]);
+    this.attachments.set([]);
+    this.brokenThumbs.set(new Set());
+    this.newCommentBody = '';
+    this.attachmentError = null;
+    this.closingTicket.set(false);
+    this.resolutionNotes = '';
+    this.closeError.set(null);
+    this.selectedRating.set(0);
+    this.hoverRating.set(0);
+    this.csatComment = '';
+    this.csatError = null;
   }
 
   insertCannedResponse(response: CannedResponse) {
@@ -293,7 +346,7 @@ export class TicketDetailPage implements OnInit {
 
     if (status === 'closed') {
       this.resolutionNotes = t.resolution_notes ?? '';
-      this.closeError = null;
+      this.closeError.set(null);
       this.closingTicket.set(true);
       return;
     }
@@ -307,7 +360,7 @@ export class TicketDetailPage implements OnInit {
     const t = this.ticket();
     if (!t) return;
 
-    this.closeError = null;
+    this.closeError.set(null);
     const notes = this.resolutionNotes.trim()
       ? this.resolutionNotes.trim()
       : 'El agente confirmó que el problema fue resuelto.';
@@ -318,14 +371,14 @@ export class TicketDetailPage implements OnInit {
         this.closingTicket.set(false);
       },
       error: () => {
-        this.closeError = 'No se pudo cerrar el ticket. Intenta nuevamente.';
+        this.closeError.set('No se pudo cerrar el ticket. Intenta nuevamente.');
       },
     });
   }
 
   cancelClose() {
     this.closingTicket.set(false);
-    this.closeError = null;
+    this.closeError.set(null);
   }
 
   assignToMe() {

@@ -23,8 +23,8 @@ import { Category } from '../../../core/models/category';
       <p class="page-subtitle">Define cómo se clasifican las incidencias reportadas.</p>
     </div>
 
-    @if (deleteError) {
-      <p class="error-banner">{{ deleteError }}</p>
+    @if (deleteError(); as message) {
+      <p class="error-banner">{{ message }}</p>
     }
 
     <div class="category-grid">
@@ -130,7 +130,7 @@ export class CategoryManagementPage implements OnInit {
   categories = signal<Category[]>([]);
   editingId: number | null = null;
   displayedColumns = ['name', 'description', 'ticket_count', 'actions'];
-  deleteError: string | null = null;
+  deleteError = signal<string | null>(null);
 
   constructor() {
     this.form = this.fb.group({
@@ -145,7 +145,7 @@ export class CategoryManagementPage implements OnInit {
   }
 
   loadCategories() {
-    this.categoryService.getAll().subscribe((data) => this.categories.set(data));
+    this.categoryService.getAll({ fresh: true }).subscribe((data) => this.categories.set(data));
   }
 
   onSubmit() {
@@ -166,7 +166,7 @@ export class CategoryManagementPage implements OnInit {
 
   edit(cat: Category) {
     this.editingId = cat.id;
-    this.deleteError = null;
+    this.deleteError.set(null);
     this.form.patchValue(cat);
   }
 
@@ -177,11 +177,11 @@ export class CategoryManagementPage implements OnInit {
 
   delete(cat: Category) {
     if (cat.ticket_count > 0) return;
-    this.deleteError = null;
+    this.deleteError.set(null);
     this.categoryService.delete(cat.id).subscribe({
       next: () => this.loadCategories(),
       error: (err) => {
-        this.deleteError = err?.error?.detail || 'No se pudo eliminar la categoría.';
+        this.deleteError.set(err?.error?.detail || 'No se pudo eliminar la categoría.');
       },
     });
   }

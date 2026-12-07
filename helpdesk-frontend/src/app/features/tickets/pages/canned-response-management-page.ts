@@ -6,6 +6,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { CannedResponseService } from '../../../core/services/canned-response.service';
 import { CannedResponse } from '../../../core/models/canned-response';
 
@@ -103,6 +104,7 @@ import { CannedResponse } from '../../../core/models/canned-response';
 export class CannedResponseManagementPage implements OnInit {
   private fb = inject(FormBuilder);
   private cannedResponseService = inject(CannedResponseService);
+  private snackBar = inject(MatSnackBar);
 
   form: FormGroup;
   responses = signal<CannedResponse[]>([]);
@@ -151,6 +153,15 @@ export class CannedResponseManagementPage implements OnInit {
   }
 
   delete(r: CannedResponse) {
-    this.cannedResponseService.delete(r.id).subscribe(() => this.load());
+    // Misma confirmación que al cerrar sesión: si no se pulsa el botón, no se borra nada.
+    this.snackBar
+      .open(`¿Eliminar «${r.title}»?`, 'Sí, eliminar', { duration: 6000 })
+      .onAction()
+      .subscribe(() => {
+        this.cannedResponseService.delete(r.id).subscribe(() => {
+          this.load();
+          if (this.editingId === r.id) this.cancelEdit();
+        });
+      });
   }
 }

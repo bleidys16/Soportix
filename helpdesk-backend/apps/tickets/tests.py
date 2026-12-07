@@ -11,6 +11,17 @@ def make_user(username, role='user'):
     return User.objects.select_related('profile').get(pk=user.pk)
 
 
+class CategoryTests(APITestCase):
+    def test_nombre_repetido_explica_el_motivo(self):
+        Category.objects.create(name='Hardware')
+        self.client.force_authenticate(make_user('admin', 'admin'))
+
+        response = self.client.post('/api/categories/', {'name': 'hardware'}, format='json')
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.data['name'][0], 'Ya existe una categoría con este nombre.')
+
+
 class TicketPermissionTests(APITestCase):
     def setUp(self):
         self.owner = make_user('duenio')

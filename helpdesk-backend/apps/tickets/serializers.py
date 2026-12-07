@@ -1,4 +1,5 @@
 from rest_framework import serializers
+from rest_framework.validators import UniqueValidator
 from .models import Category, Ticket, Comment, Attachment, CannedResponse, Notification
 
 class CategorySerializer(serializers.ModelSerializer):
@@ -7,6 +8,12 @@ class CategorySerializer(serializers.ModelSerializer):
     class Meta:
         model = Category
         fields = ['id', 'name', 'description', 'color', 'ticket_count']
+        extra_kwargs = {
+            'name': {'validators': [UniqueValidator(
+                queryset=Category.objects.all(), lookup='iexact',
+                message='Ya existe una categoría con este nombre.',
+            )]},
+        }
 
     def get_ticket_count(self, obj):
         if hasattr(obj, 'ticket_count'):

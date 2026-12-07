@@ -37,7 +37,7 @@ export class OnboardingPage implements OnInit {
   step = signal(1);
   ticketCreated = signal(false);
   creating = signal(false);
-  categories: Category[] = [];
+  categories = signal<Category[]>([]);
 
   username = this.auth.getUsername() ?? '';
 
@@ -49,7 +49,7 @@ export class OnboardingPage implements OnInit {
   });
 
   ngOnInit(): void {
-    this.categoryService.getAll().subscribe((cats) => (this.categories = cats));
+    this.categoryService.getAll().subscribe((cats) => this.categories.set(cats));
   }
 
   goToStep(step: number): void {

@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { Ticket } from '../models/ticket';
@@ -31,8 +31,8 @@ export class TicketService {
     return this.http.get<Paginated<Ticket>>(`${this.apiUrl}/`, { params });
   }
 
-  getById(id: number): Observable<Ticket> {
-    return this.http.get<Ticket>(`${this.apiUrl}/${id}/`);
+  getById(id: number, context?: HttpContext): Observable<Ticket> {
+    return this.http.get<Ticket>(`${this.apiUrl}/${id}/`, { context });
   }
 
   create(data: Partial<Ticket>): Observable<Ticket> {
