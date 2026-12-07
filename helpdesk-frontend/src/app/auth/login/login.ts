@@ -31,7 +31,7 @@ import { TileFieldComponent } from '../../core/components/tile-field/tile-field.
 })
 export class Login {
   loginForm: FormGroup;
-  error: string | null = null;
+  error = signal<string | null>(null);
   hidePassword = signal(true);
   submitted = false;
   matcher = new SubmitErrorStateMatcher(() => this.submitted);
@@ -53,7 +53,7 @@ export class Login {
     this.submitted = true;
     if (this.loginForm.invalid) return;
 
-    this.error = null;
+    this.error.set(null);
     const { username, password, remember } = this.loginForm.value;
     this.auth.login({ username, password }, remember).subscribe({
       next: () => {
@@ -62,7 +62,7 @@ export class Login {
         this.router.navigate([route]);
       },
       error: () => {
-        this.error = 'Credenciales inválidas. Intente nuevamente.';
+        this.error.set('Credenciales inválidas. Intente nuevamente.');
       },
     });
   }

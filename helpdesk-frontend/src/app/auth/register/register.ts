@@ -28,7 +28,7 @@ import { TileFieldComponent } from '../../core/components/tile-field/tile-field.
 })
 export class Register {
   registerForm: FormGroup;
-  error: string | null = null;
+  error = signal<string | null>(null);
   hidePassword = signal(true);
   hideConfirmPassword = signal(true);
   submitted = false;
@@ -42,7 +42,7 @@ export class Register {
     this.registerForm = this.fb.group({
       full_name: ['', Validators.required],
       email: ['', [Validators.required, Validators.email]],
-      password: ['', [Validators.required, Validators.minLength(6)]],
+      password: ['', [Validators.required, Validators.minLength(8)]],
       confirmPassword: ['', Validators.required],
     });
   }
@@ -54,11 +54,11 @@ export class Register {
     const { confirmPassword, ...data } = this.registerForm.value;
 
     if (data.password !== confirmPassword) {
-      this.error = 'Las contraseñas no coinciden.';
+      this.error.set('Las contraseñas no coinciden.');
       return;
     }
 
-    this.error = null;
+    this.error.set(null);
     this.auth.register(data).subscribe({
       next: () => {
         this.auth.login({ username: data.email, password: data.password }).subscribe({
@@ -67,7 +67,7 @@ export class Register {
         });
       },
       error: (err) => {
-        this.error = this.extractErrorMessage(err);
+        this.error.set(this.extractErrorMessage(err));
       },
     });
   }

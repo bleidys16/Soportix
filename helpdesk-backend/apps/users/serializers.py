@@ -2,6 +2,8 @@ import re
 import unicodedata
 
 from django.contrib.auth.models import User
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from .models import UserProfile
@@ -20,7 +22,8 @@ def generate_unique_username(full_name):
 
 
 class RegisterSerializer(serializers.ModelSerializer):
-    role = serializers.ChoiceField(choices=UserProfile.ROLE_CHOICES, required=False, default='user')
+    # El registro es público: el rol nunca se acepta del cliente, solo un admin puede cambiarlo después.
+    email = serializers.EmailField(required=True)
     password = serializers.CharField(write_only=True)
     # El usuario ingresa su nombre completo; el username técnico (sin espacios) se genera solo.
     # Para iniciar sesión luego puede usar su email o ese username generado.
@@ -29,10 +32,24 @@ class RegisterSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = User
-        fields = ['username', 'full_name', 'email', 'password', 'role']
+        fields = ['username', 'full_name', 'email', 'password']
+
+    def validate_email(self, value):
+        if User.objects.filter(email__iexact=value).exists():
+            raise serializers.ValidationError('Ya existe una cuenta con este correo.')
+        return value
+
+    def validate(self, attrs):
+        # Se pasa un usuario sin guardar para que también se compare la contraseña con nombre y correo.
+        first_name, _, last_name = attrs['full_name'].strip().partition(' ')
+        candidate = User(email=attrs['email'], first_name=first_name, last_name=last_name)
+        try:
+            validate_password(attrs['password'], user=candidate)
+        except DjangoValidationError as error:
+            raise serializers.ValidationError({'password': list(error.messages)})
+        return attrs
 
     def create(self, validated_data):
-        role = validated_data.pop('role', 'user')
         full_name = validated_data.pop('full_name').strip()
         first_name, _, last_name = full_name.partition(' ')
 
@@ -45,7 +62,7 @@ class RegisterSerializer(serializers.ModelSerializer):
         )
 
         # Creación automática del UserProfile asociado
-        UserProfile.objects.create(user=user, role=role)
+        UserProfile.objects.create(user=user, role='user')
         return user
 
 

@@ -54,8 +54,8 @@
           <button type="button" class="link-btn" (click)="onForgotPassword()">¿Olvidaste tu contraseña?</button>
         </div>
 
-        @if (error) {
-          <p class="error-message">{{ error }}</p>
+        @if (error(); as message) {
+          <p class="error-message" role="alert">{{ message }}</p>
         }
 
         <button mat-flat-button type="submit" class="submit-btn full-width" [disabled]="loginForm.invalid">

@@ -73,6 +73,10 @@ class TicketViewSet(viewsets.ModelViewSet):
         user = self.request.user
         if user.profile.role == 'admin':
             raise PermissionDenied('Los administradores no pueden crear tickets.')
+        if user.profile.role == 'user':
+            staff_only = {'status', 'assigned_to', 'resolution_notes', 'csat_rating', 'csat_comment'}
+            if staff_only & serializer.validated_data.keys():
+                raise PermissionDenied('No tienes permisos para definir ese campo al crear un ticket.')
         serializer.save(created_by=user)
 
     def perform_update(self, serializer):
@@ -99,6 +103,8 @@ class TicketViewSet(viewsets.ModelViewSet):
 class CommentViewSet(viewsets.ModelViewSet):
     serializer_class = CommentSerializer
     permission_classes = [IsAuthenticated, DenyDemoWrites]
+    # La conversación es un historial: no se edita ni se borra.
+    http_method_names = ['get', 'post', 'head', 'options']
 
     def get_queryset(self):
         qs = Comment.objects.filter(ticket_id=self.kwargs['ticket_pk']).select_related('author__profile')
@@ -132,7 +138,11 @@ class AttachmentViewSet(viewsets.ModelViewSet):
     http_method_names = ['get', 'post', 'delete', 'head', 'options']
 
     def get_queryset(self):
-        return Attachment.objects.filter(ticket_id=self.kwargs['ticket_pk']).select_related('uploaded_by')
+        qs = Attachment.objects.filter(ticket_id=self.kwargs['ticket_pk']).select_related('uploaded_by')
+        user = self.request.user
+        if user.profile.role == 'user':
+            qs = qs.filter(ticket__created_by=user)
+        return qs
 
     def get_object(self):
         # Los permisos de objeto se validan contra el ticket dueño del adjunto,
