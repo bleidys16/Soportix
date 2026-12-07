@@ -1,0 +1,28 @@
+<div class="faq-page">
+  <header class="faq-nav">
+    <a routerLink="/" class="faq-brand">
+      <app-logo [size]="34" />
+      <span>Soportix</span>
+    </a>
+    <a routerLink="/" class="faq-back">
+      <mat-icon>arrow_back</mat-icon>
+      Volver al inicio
+    </a>
+  </header>
+
+  <main class="faq-section">
+    <h1>Preguntas frecuentes</h1>
+    <div class="faq-list">
+      @for (q of faqs; track q.question) {
+        <details class="faq-item">
+          <summary>
+            {{ q.question }}
+            <mat-icon class="faq-toggle">add</mat-icon>
+          </summary>
+          <p>{{ q.answer }}</p>
+        </details>
+      }
+    </div>
+    <p class="faq-more">¿Quieres verlo funcionando? <a routerLink="/register">Crea tu cuenta</a></p>
+  </main>
+</div>

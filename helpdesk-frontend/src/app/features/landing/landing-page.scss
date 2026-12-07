@@ -307,50 +307,15 @@
   color: rgba(255, 255, 255, 0.72);
 }
 
-// ─── Trust Strip ─────────────────────────────────────────────────────────────
-.trust-strip {
-  overflow: hidden;
-  padding: 0.65rem 0;
-  color: #ffffff;
-  font-size: 0.75rem;
-  font-weight: 500;
-  background: var(--sx-incubi-darkness, #0e21a0);
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-.trust-track {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  width: max-content;
-  white-space: nowrap;
-  animation: trust-marquee 22s linear infinite;
-}
-
-@keyframes trust-marquee {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(-25%);
-  }
-}
-
-.trust-strip .dot {
-  color: rgba(255, 255, 255, 0.5);
-}
-
 .features-section,
-.steps-section,
-.faq-section {
+.steps-section {
   max-width: 1100px;
   margin: 0 auto;
   padding: 4rem 1.5rem;
   text-align: center;
 }
 
-.steps-section h2,
-.faq-section h2 {
+.steps-section h2 {
   font-family: 'Switzer', 'Geist', sans-serif;
   font-size: clamp(1.4rem, 3vw, 1.9rem);
   line-height: 1.3;
@@ -404,57 +369,6 @@
   flex: 0 0 auto;
   color: rgba(8, 20, 84, 0.25);
   margin-top: 10px;
-}
-
-.faq-band {
-  background: #f6f5fa;
-}
-
-.faq-list {
-  text-align: left;
-}
-
-.faq-item {
-  border-bottom: 1px solid rgba(8, 20, 84, 0.1);
-  padding: 1.1rem 0;
-
-  &:first-child {
-    border-top: 1px solid rgba(8, 20, 84, 0.1);
-  }
-
-  summary {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    cursor: pointer;
-    list-style: none;
-    font-family: 'Switzer', 'Geist', sans-serif;
-    font-weight: 600;
-    font-size: 0.95rem;
-    color: #221a44;
-
-    &::-webkit-details-marker {
-      display: none;
-    }
-  }
-
-  .faq-toggle {
-    flex: 0 0 auto;
-    color: var(--lp-indigo);
-    transition: transform 0.15s ease;
-  }
-
-  &[open] .faq-toggle {
-    transform: rotate(45deg);
-  }
-
-  p {
-    margin: 0.75rem 0 0;
-    font-size: 0.9rem;
-    line-height: 1.6;
-    color: #5a5478;
-  }
 }
 
 .closing-cta {

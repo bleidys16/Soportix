@@ -15,7 +15,7 @@
         <nav class="nav-links desktop-only" aria-label="Navegación principal">
           <button type="button" (click)="scrollToSection('steps')" class="nav-link-btn">Cómo funciona</button>
           <button type="button" (click)="scrollToSection('features')" class="nav-link-btn">Características</button>
-          <button type="button" (click)="scrollToSection('faq')" class="nav-link-btn">Preguntas</button>
+          <a routerLink="/preguntas-frecuentes" class="nav-link-btn">Preguntas</a>
           <a routerLink="/login" class="nav-link-btn">Iniciar sesión</a>
         </nav>
 
@@ -50,7 +50,7 @@
           <nav class="mobile-nav-list">
             <button type="button" (click)="scrollToSection('steps')" class="mobile-nav-item">Cómo funciona</button>
             <button type="button" (click)="scrollToSection('features')" class="mobile-nav-item">Características</button>
-            <button type="button" (click)="scrollToSection('faq')" class="mobile-nav-item">Preguntas frecuentes</button>
+            <a routerLink="/preguntas-frecuentes" class="mobile-nav-item" (click)="closeMobileMenu()">Preguntas frecuentes</a>
             <a routerLink="/login" class="mobile-nav-item" (click)="closeMobileMenu()">Iniciar sesión</a>
           </nav>
           <div class="mobile-menu-actions">
@@ -77,7 +77,7 @@
         <span class="hero-eyebrow">Mesa de ayuda centralizada</span>
         <h1>Organiza el soporte<br>de tu equipo de trabajo</h1>
         <p class="hero-subtitle">
-          Organiza incidencias, coordina a los agentes de soporte y monitorea los tiempos de respuesta desde una única plataforma.
+          Pide ayuda, haz seguimiento y cierra el caso en el mismo lugar.
         </p>
         <div class="hero-actions">
           <button
@@ -103,17 +103,7 @@
     </div>
   </section>
 
-  <!-- Trust Strip Marquee Ribbon -->
-  <div class="trust-strip">
-    <div class="trust-track">
-      @for (i of [0, 1, 2, 3]; track i) {
-        @for (item of trustItems; track item) {
-          <span>{{ item }}</span>
-          <span class="dot">&middot;</span>
-        }
-      }
-    </div>
-  </div>
+  <app-product-showcase />
 
   <section class="steps-band" id="steps">
     <div class="steps-section">
@@ -155,23 +145,6 @@
             </div>
           }
         </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="faq-band" id="faq">
-    <div class="faq-section">
-      <h2>Preguntas frecuentes</h2>
-      <div class="faq-list">
-        @for (q of faqs; track q.question) {
-          <details class="faq-item">
-            <summary>
-              {{ q.question }}
-              <mat-icon class="faq-toggle">add</mat-icon>
-            </summary>
-            <p>{{ q.answer }}</p>
-          </details>
-        }
       </div>
     </div>
   </section>
@@ -222,7 +195,7 @@
           <ul class="footer-links">
             <li><button type="button" (click)="scrollToSection('steps')" class="footer-link-btn">Cómo funciona</button></li>
             <li><button type="button" (click)="scrollToSection('features')" class="footer-link-btn">Características</button></li>
-            <li><button type="button" (click)="scrollToSection('faq')" class="footer-link-btn">Preguntas frecuentes</button></li>
+            <li><a routerLink="/preguntas-frecuentes" class="footer-link">Preguntas frecuentes</a></li>
             <li><a routerLink="/login" class="footer-link">Iniciar sesión</a></li>
             <li><button type="button" (click)="tryDemo()" class="footer-link-btn footer-demo-btn" [disabled]="demoLoading()">Probar demo</button></li>
           </ul>

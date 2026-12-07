@@ -1,0 +1,150 @@
+<section class="showcase">
+  <header class="showcase-head">
+    <h2>Un vistazo por dentro</h2>
+    <p>Entras y ves qué tickets están pendientes, de qué son y cuáles ya se cerraron.</p>
+  </header>
+
+  <div class="stage-wrap">
+    <div class="stage" role="img" aria-label="Vista de ejemplo del tablero de Soportix con tickets, categorías y calificaciones">
+      <!-- Ventana principal -->
+      <div class="halo window-halo">
+        <div class="window">
+          <div class="window-bar">
+            <div class="window-brand">
+              <app-logo [size]="22" />
+              <span>Soportix</span>
+            </div>
+            <div class="window-tools">
+              <mat-icon>notifications</mat-icon>
+              <mat-icon>settings</mat-icon>
+            </div>
+          </div>
+
+          <div class="welcome">Hola de nuevo</div>
+          <div class="search">
+            <mat-icon>search</mat-icon>
+            <span>Buscando tu solicitud...</span>
+            <i class="caret"></i>
+          </div>
+
+          <div class="panels">
+            <div class="panel">
+              <div class="panel-title">Tickets recientes</div>
+              @for (t of tickets; track t.title) {
+                <div class="ticket">
+                  <div>
+                    <span class="chip" [class]="'chip chip-' + t.priority">{{ t.label }}</span>
+                    <p>{{ t.title }}</p>
+                  </div>
+                  <span class="ghost-btn">Ver</span>
+                </div>
+              }
+            </div>
+
+            <div class="column">
+              <div class="panel">
+                <div class="panel-title">Estado de tickets</div>
+                <div class="gauge">
+                  <svg viewBox="0 0 200 108">
+                    <path class="gauge-track" d="M 16 100 A 84 84 0 0 1 184 100" />
+                    <path class="gauge-value" d="M 16 100 A 84 84 0 0 1 184 100" pathLength="100" />
+                  </svg>
+                  <div class="gauge-label">
+                    <span>Total de tickets</span>
+                    <strong>128</strong>
+                  </div>
+                </div>
+                <div class="legend">
+                  <span><i class="dot dot-closed"></i>Resueltos</span>
+                  <span><i class="dot dot-pending"></i>Pendientes</span>
+                </div>
+              </div>
+
+              <div class="panel">
+                <div class="panel-title">Tiempo de cierre</div>
+                <div class="mini-chart">
+                  @for (h of closeDays; track $index) {
+                    <i [style.height.%]="h"></i>
+                  }
+                </div>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-title">Por categoría</div>
+              @for (c of categories; track c.name) {
+                <div class="category">
+                  <span>{{ c.name }}</span>
+                  <div class="stack">
+                    <i class="seg-open" [style.flex-grow]="c.open"></i>
+                    <i class="seg-progress" [style.flex-grow]="c.progress"></i>
+                    <i class="seg-closed" [style.flex-grow]="c.closed"></i>
+                  </div>
+                </div>
+              }
+              <div class="legend legend-wrap">
+                <span><i class="dot dot-open"></i>Abiertos</span>
+                <span><i class="dot dot-pending"></i>En proceso</span>
+                <span><i class="dot dot-closed"></i>Cerrados</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tarjeta flotante: contexto del ticket -->
+      <div class="halo float float-context">
+        <div class="card">
+          <div class="card-title">Contexto del ticket</div>
+          <div class="graph">
+            <svg viewBox="0 0 220 128">
+              <g class="faint">
+                <path d="M110 64 L14 18 M110 64 L70 6 M110 64 L206 40 M110 64 L12 82 M110 64 L108 124" />
+                <circle cx="14" cy="18" r="5" />
+                <circle cx="70" cy="6" r="4" />
+                <circle cx="206" cy="40" r="5" />
+                <circle cx="12" cy="82" r="5" />
+                <circle cx="108" cy="124" r="4" />
+              </g>
+              <path class="links" d="M110 64 L162 20 M110 64 L64 88 L32 112 M110 64 L158 82 L196 108" />
+            </svg>
+            <span class="node node-center" style="left: 50%; top: 50%">LM</span>
+            <span class="node" style="left: 73.6%; top: 15.6%"><mat-icon>category</mat-icon></span>
+            <span class="node" style="left: 29%; top: 68.7%"><mat-icon>attach_file</mat-icon></span>
+            <span class="node" style="left: 14.5%; top: 87.5%"><mat-icon>image</mat-icon></span>
+            <span class="node" style="left: 71.8%; top: 64%"><mat-icon>chat</mat-icon></span>
+            <span class="node" style="left: 89%; top: 84.4%"><mat-icon>quickreply</mat-icon></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tarjeta flotante: roles -->
+      <div class="halo float float-roles">
+        <div class="card roles">
+          <span class="card-title">3 roles de acceso</span>
+          <div class="role-icons">
+            <span class="role role-admin"><mat-icon>shield_person</mat-icon></span>
+            <span class="role role-agent"><mat-icon>support_agent</mat-icon></span>
+            <span class="role role-user"><mat-icon>person</mat-icon></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tarjeta flotante: CSAT -->
+      <div class="halo float float-csat">
+        <div class="card csat">
+          <div class="csat-head">
+            <span class="card-title">Satisfacción</span>
+            <span class="added"><mat-icon>check</mat-icon>Cerrado</span>
+          </div>
+          <div class="stars">
+            @for (s of [1, 2, 3, 4, 5]; track s) {
+              <mat-icon>star</mat-icon>
+            }
+          </div>
+          <p>Cada ticket resuelto recibe una calificación de quien lo pidió.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

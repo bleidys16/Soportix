@@ -11,6 +11,11 @@ export const routes: Routes = [
     loadComponent: () => import('./features/landing/landing-page').then((m) => m.LandingPage),
   },
   {
+    path: 'preguntas-frecuentes',
+    title: 'Preguntas frecuentes - Soportix',
+    loadComponent: () => import('./features/faq/faq-page').then((m) => m.FaqPage),
+  },
+  {
     path: 'login',
     title: 'Iniciar sesión - Soportix',
     canActivate: [guestGuard],

@@ -2,16 +2,18 @@ import { AfterViewInit, Component, ElementRef, HostListener, OnInit, ViewChild, 
 import { Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpContext } from '@angular/common/http';
+import { SILENT_ERRORS } from '../../core/auth/error-interceptor';
 import { AuthService } from '../../core/auth/auth';
 import { LogoComponent } from '../../core/components/logo/logo';
 import { TileFieldComponent } from '../../core/components/tile-field/tile-field.component';
 import { environment } from '../../../environments/environment';
+import { ProductShowcase } from './product-showcase/product-showcase';
 
 @Component({
   selector: 'app-landing-page',
   standalone: true,
-  imports: [RouterLink, MatButtonModule, MatIconModule, LogoComponent, TileFieldComponent],
+  imports: [RouterLink, MatButtonModule, MatIconModule, LogoComponent, TileFieldComponent, ProductShowcase],
   templateUrl: './landing-page.html',
   styleUrl: './landing-page.scss',
 })
@@ -25,15 +27,6 @@ export class LandingPage implements OnInit, AfterViewInit {
   legalModal = signal<'privacy' | 'terms' | 'security' | null>(null);
   private slowStartTimer?: ReturnType<typeof setTimeout>;
 
-  trustItems = [
-    'Gestión de tickets',
-    '3 roles de acceso',
-    'Dashboard y reportes',
-    'Respuestas predefinidas',
-    'CSAT',
-    'Adjuntos',
-  ];
-
   steps = [
     {
       title: 'Creas el ticket',
@@ -46,25 +39,6 @@ export class LandingPage implements OnInit, AfterViewInit {
     {
       title: 'Calificas el cierre',
       text: 'Cuando el agente lo cierra, calificas la atención recibida con estrellas.',
-    },
-  ];
-
-  faqs = [
-    {
-      question: '¿Necesito tarjeta o registrarme para probarlo?',
-      answer: 'No. El botón "Probar demo" te da acceso inmediato con una cuenta de solo lectura, sin formularios.',
-    },
-    {
-      question: '¿La demo puede dañar los datos de ejemplo?',
-      answer: 'No. La cuenta demo puede navegar toda la app, pero tiene bloqueada cualquier escritura: no crea, edita ni borra nada.',
-    },
-    {
-      question: '¿Cuántos agentes, usuarios o categorías puedo tener?',
-      answer: 'Los que tu equipo necesite. El administrador crea usuarios, asigna roles y define categorías sin límite desde su panel.',
-    },
-    {
-      question: '¿Cualquiera puede ver mis tickets?',
-      answer: 'No. Cada usuario ve solo los tickets que creó; los agentes ven los que tienen asignados y el administrador tiene la vista completa.',
     },
   ];
 
@@ -116,7 +90,8 @@ export class LandingPage implements OnInit, AfterViewInit {
   ngOnInit(): void {
     // Ping de calentamiento: despierta el servidor Render antes de que el usuario
     // pulse "Probar demo", reduciendo el cold start de ~15 s a < 3 s.
-    this.http.get(`${environment.apiUrl}/health/`, { responseType: 'json' }).subscribe({ error: () => {} });
+    const context = new HttpContext().set(SILENT_ERRORS, true);
+    this.http.get(`${environment.apiUrl}/health/`, { context }).subscribe({ error: () => {} });
     // Precargar el chunk lazy del dashboard para que la navegación sea inmediata.
     import('../dashboard/dashboard.routes').catch(() => {});
   }

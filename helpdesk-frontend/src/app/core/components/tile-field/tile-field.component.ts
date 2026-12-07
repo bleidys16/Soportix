@@ -62,6 +62,8 @@ export class TileFieldComponent implements AfterViewInit, OnDestroy {
   @Input() variant: 'dark' | 'light' = 'dark';
   @Input() rotate = 0;
   @Input() seed   = 7;
+  /** El ancho fija el tamaño de ficha y se agregan filas hasta llenar el alto. */
+  @Input() cover  = false;
 
   @ViewChild('c') canvasRef!: ElementRef<HTMLCanvasElement>;
 
@@ -94,7 +96,6 @@ export class TileFieldComponent implements AfterViewInit, OnDestroy {
   // ─── Lifecycle ──────────────────────────────────────────────────────────────
   ngAfterViewInit() {
     this.reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    this.buildTiles();
     this.resize();
     this.watchResize();
     this.watchVisibility();
@@ -111,9 +112,9 @@ export class TileFieldComponent implements AfterViewInit, OnDestroy {
   }
 
   // ─── Tile init ──────────────────────────────────────────────────────────────
-  private buildTiles() {
+  private buildTiles(rows: number) {
     const rng = mulberry32(this.seed);
-    this.tiles = Array.from({ length: this.rows }, () =>
+    this.tiles = Array.from({ length: rows }, () =>
       Array.from({ length: this.cols }, () => {
         const r = rng();
         const base = r < 0.45 ? 0 : r < 0.62 ? 1 : r < 0.82 ? 0.5 : 0.18;
@@ -132,11 +133,15 @@ export class TileFieldComponent implements AfterViewInit, OnDestroy {
     cv.height  = cssH * dpr;
 
     const factor = this.rotate !== 0 ? 0.86 : 0.94;
-    this.step = Math.min(cssW / this.cols, cssH / this.rows) * factor;
+    this.step = (this.cover ? cssW / this.cols : Math.min(cssW / this.cols, cssH / this.rows)) * factor;
+    const rows = this.cover && this.step > 0
+      ? Math.max(this.rows, Math.ceil(cssH / this.step) + 1)
+      : this.rows;
+    if (rows !== this.tiles.length) this.buildTiles(rows);
     this.side = this.step * 0.88;
     this.rad  = this.side * 0.3;
     this.ox   = (cssW - this.cols * this.step) / 2;
-    this.oy   = (cssH - this.rows * this.step) / 2;
+    this.oy   = (cssH - rows * this.step) / 2;
     this.drawn = false;
   }
 
@@ -248,7 +253,7 @@ export class TileFieldComponent implements AfterViewInit, OnDestroy {
     const sigma2  = 2 * sigma * sigma;
     const waveSig = this.step * 0.8;
 
-    for (let row = 0; row < this.rows; row++) {
+    for (let row = 0; row < this.tiles.length; row++) {
       for (let col = 0; col < this.cols; col++) {
         const tile = this.tiles[row][col];
 

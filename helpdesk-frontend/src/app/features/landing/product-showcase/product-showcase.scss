@@ -1,0 +1,586 @@
+// La maqueta se dibuja sobre un lienzo de 1000 unidades de ancho y escala con su contenedor.
+@function u($n) {
+  @return calc(#{$n} * var(--u));
+}
+
+:host {
+  display: block;
+}
+
+.showcase {
+  padding: 4.5rem 1.5rem 5rem;
+  overflow: hidden;
+  background:
+    radial-gradient(40rem 26rem at 8% 30%, rgba(77, 47, 178, 0.18), transparent 70%),
+    radial-gradient(36rem 24rem at 94% 82%, rgba(255, 111, 97, 0.18), transparent 70%),
+    linear-gradient(180deg, #eceefb 0%, #e2e4f8 100%);
+}
+
+.showcase-head {
+  text-align: center;
+  margin: 0 auto 2.5rem;
+  max-width: 36rem;
+
+  h2 {
+    margin: 0 0 0.6rem;
+    font-family: 'Switzer', 'Geist', sans-serif;
+    font-size: clamp(1.6rem, 3vw, 2.25rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--sx-creeping-death);
+  }
+
+  p {
+    margin: 0;
+    color: rgba(8, 20, 84, 0.7);
+  }
+}
+
+.stage-wrap {
+  max-width: 1100px;
+  margin: 0 auto;
+  container-type: inline-size;
+}
+
+.stage {
+  --u: 0.1cqw;
+  position: relative;
+  height: u(610);
+  color: var(--sx-creeping-death);
+  font-size: u(13);
+  line-height: 1.35;
+  user-select: none;
+}
+
+mat-icon {
+  font-size: u(18);
+  width: u(18);
+  height: u(18);
+  overflow: hidden;
+}
+
+.halo {
+  position: absolute;
+  padding: u(10);
+  border-radius: u(28);
+  background: rgba(255, 255, 255, 0.5);
+}
+
+.window-halo {
+  left: u(80);
+  top: u(20);
+  width: u(840);
+  height: u(570);
+}
+
+.window {
+  box-sizing: border-box;
+  height: 100%;
+  padding: 0 u(24) u(20);
+  display: flex;
+  flex-direction: column;
+  border-radius: u(20);
+  background: #f8f8fc;
+  box-shadow: 0 u(30) u(60) u(-20) rgba(8, 20, 84, 0.3);
+}
+
+.window-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: u(56);
+  // Deja libre el espacio que cubre la tarjeta flotante izquierda.
+  padding-left: u(146);
+}
+
+.window-brand {
+  display: flex;
+  align-items: center;
+  gap: u(8);
+  font-family: 'Switzer', sans-serif;
+  font-size: u(17);
+  font-weight: 700;
+
+  app-logo {
+    display: flex;
+    width: u(22);
+    height: u(22);
+  }
+}
+
+.window-tools {
+  display: flex;
+  gap: u(14);
+}
+
+.welcome {
+  text-align: center;
+  font-family: 'Switzer', sans-serif;
+  font-size: u(30);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: u(12);
+  width: u(380);
+  box-sizing: border-box;
+  margin: u(14) auto u(26);
+  padding: u(14) u(22);
+  border-radius: u(999);
+  background: #fff;
+  font-size: u(14);
+  box-shadow:
+    0 0 u(40) rgba(77, 47, 178, 0.22),
+    0 u(6) u(18) rgba(8, 20, 84, 0.08);
+
+  mat-icon {
+    color: var(--sx-grand-rapids);
+  }
+}
+
+.caret {
+  width: u(1.5);
+  height: u(18);
+  margin-left: u(-8);
+  background: var(--sx-grand-rapids);
+  animation: blink 1.1s steps(1) infinite;
+}
+
+.panels {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1.2fr 1.15fr 1fr;
+  gap: u(12);
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: u(12);
+  min-height: 0;
+
+  .panel:last-child {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+}
+
+.panel {
+  padding: u(14) u(16);
+  border-radius: u(14);
+  background: #fff;
+  overflow: hidden;
+}
+
+.panel-title,
+.card-title {
+  font-family: 'Switzer', sans-serif;
+  font-size: u(14);
+  font-weight: 700;
+}
+
+.ticket {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: u(8);
+  padding-top: u(13);
+
+  p {
+    margin: u(4) 0 0;
+    font-size: u(12);
+    color: rgba(8, 20, 84, 0.72);
+  }
+}
+
+.chip {
+  display: inline-block;
+  padding: u(1) u(8);
+  border-radius: u(999);
+  font-size: u(10.5);
+  font-weight: 700;
+}
+
+.chip-high {
+  background: var(--sx-priority-high-bg);
+  color: var(--sx-priority-high-fg);
+}
+
+.chip-medium {
+  background: var(--sx-priority-medium-bg);
+  color: var(--sx-priority-medium-fg);
+}
+
+.chip-low {
+  background: var(--sx-priority-low-bg);
+  color: var(--sx-priority-low-fg);
+}
+
+.ghost-btn {
+  padding: u(4) u(10);
+  border-radius: u(7);
+  background: #eef0fa;
+  font-size: u(11);
+  font-weight: 600;
+}
+
+.gauge {
+  position: relative;
+  width: u(190);
+  margin: u(10) auto 0;
+
+  svg {
+    display: block;
+    width: 100%;
+    fill: none;
+    stroke-width: 18;
+    stroke-linecap: round;
+  }
+}
+
+.gauge-track {
+  stroke: var(--sx-ocean-eyes);
+}
+
+.gauge-value {
+  stroke: var(--sx-grand-rapids);
+  stroke-dasharray: 72 100;
+}
+
+.gauge-label {
+  position: absolute;
+  inset: auto 0 0;
+  text-align: center;
+
+  span {
+    display: block;
+    font-size: u(11);
+    font-weight: 600;
+  }
+
+  strong {
+    font-family: 'Switzer', sans-serif;
+    font-size: u(32);
+    line-height: 1.1;
+  }
+}
+
+.legend {
+  display: flex;
+  justify-content: space-between;
+  margin-top: u(10);
+  font-size: u(10.5);
+  color: rgba(8, 20, 84, 0.65);
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: u(5);
+  }
+}
+
+.legend-wrap {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: u(4) u(10);
+  margin-top: u(16);
+}
+
+.dot {
+  width: u(8);
+  height: u(8);
+  border-radius: 50%;
+}
+
+.dot-open,
+.seg-open {
+  background: var(--sx-coral);
+}
+
+.dot-pending,
+.seg-progress {
+  background: var(--sx-reef-waters);
+}
+
+.dot-closed,
+.seg-closed {
+  background: var(--sx-grand-rapids);
+}
+
+.mini-chart {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  gap: u(10);
+  min-height: 0;
+  margin-top: u(10);
+
+  i {
+    flex: 1;
+    border-radius: u(5);
+    background: var(--sx-ocean-eyes);
+
+    &:last-child {
+      background: var(--sx-coral);
+    }
+  }
+}
+
+.category {
+  margin-top: u(14);
+  font-size: u(11);
+}
+
+.stack {
+  display: flex;
+  height: u(20);
+  margin-top: u(5);
+  border-radius: u(999);
+  overflow: hidden;
+}
+
+// ─── Tarjetas flotantes ───────────────────────────────────────────────────────
+.float {
+  animation: float 7s ease-in-out infinite;
+}
+
+.card {
+  box-sizing: border-box;
+  height: 100%;
+  padding: u(14) u(16);
+  border-radius: u(18);
+  background: #fff;
+  box-shadow: 0 u(20) u(44) u(-14) rgba(8, 20, 84, 0.35);
+}
+
+.float-context {
+  left: 0;
+  top: u(40);
+  width: u(240);
+}
+
+.graph {
+  position: relative;
+  margin-top: u(8);
+
+  svg {
+    display: block;
+    width: 100%;
+    fill: none;
+  }
+}
+
+.faint {
+  stroke: #dcdde8;
+
+  circle {
+    fill: #dcdde8;
+  }
+}
+
+.links {
+  stroke: var(--sx-grand-rapids);
+  stroke-width: 1.5;
+}
+
+.node {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: u(26);
+  height: u(26);
+  border: u(1.5) solid var(--sx-grand-rapids);
+  border-radius: 50%;
+  background: #fff;
+  color: var(--sx-grand-rapids);
+  transform: translate(-50%, -50%);
+
+  mat-icon {
+    font-size: u(14);
+    width: u(14);
+    height: u(14);
+  }
+}
+
+.node-center {
+  width: u(42);
+  height: u(42);
+  background: var(--sx-grand-rapids);
+  color: #fff;
+  font-weight: 700;
+  box-shadow: 0 0 0 u(4) rgba(77, 47, 178, 0.18);
+}
+
+.float-roles {
+  right: 0;
+  top: u(72);
+  width: u(260);
+  height: u(78);
+  border-radius: u(999);
+  animation-delay: -2.5s;
+
+  .card {
+    border-radius: u(999);
+  }
+}
+
+.roles {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-left: u(22);
+  padding-right: u(12);
+}
+
+.role-icons {
+  display: flex;
+}
+
+.role {
+  display: grid;
+  place-items: center;
+  width: u(40);
+  height: u(40);
+  margin-left: u(-10);
+  border-radius: 50%;
+}
+
+.role-admin {
+  background: var(--sx-ocean-eyes);
+  color: var(--sx-incubi-darkness);
+}
+
+.role-agent {
+  background: #e2dbf6;
+  color: var(--sx-grand-rapids);
+}
+
+.role-user {
+  background: #ffe0dc;
+  color: var(--sx-priority-high-fg);
+}
+
+.float-csat {
+  right: u(20);
+  bottom: 0;
+  width: u(250);
+  animation-delay: -4.5s;
+}
+
+.csat {
+  text-align: center;
+
+  p {
+    margin: u(8) 0 u(4);
+    font-size: u(12.5);
+    font-weight: 600;
+  }
+}
+
+.csat-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.added {
+  display: inline-flex;
+  align-items: center;
+  gap: u(3);
+  padding: u(3) u(9);
+  border-radius: u(999);
+  background: var(--sx-status-open-bg);
+  color: var(--sx-status-open-fg);
+  font-size: u(10.5);
+  font-weight: 700;
+  text-transform: uppercase;
+
+  mat-icon {
+    font-size: u(13);
+    width: u(13);
+    height: u(13);
+  }
+}
+
+.stars {
+  display: flex;
+  justify-content: center;
+  gap: u(4);
+  margin-top: u(16);
+  color: var(--sx-coral);
+
+  mat-icon {
+    font-size: u(32);
+    width: u(32);
+    height: u(32);
+    font-variation-settings: 'FILL' 1;
+  }
+}
+
+@keyframes float {
+  50% {
+    transform: translateY(u(-9));
+  }
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .float,
+  .caret {
+    animation: none;
+  }
+}
+
+// En móvil la maqueta completa sería ilegible: queda la ventana con la lista y la calificación.
+@media (max-width: 640px) {
+  .showcase {
+    padding: 3rem 1rem 3.5rem;
+  }
+
+  .stage {
+    --u: 0.26cqw;
+    height: auto;
+  }
+
+  .window-halo {
+    position: static;
+    width: auto;
+    height: auto;
+  }
+
+  .window-bar {
+    padding-left: 0;
+  }
+
+  .search {
+    width: 100%;
+  }
+
+  .panels {
+    grid-template-columns: 1fr;
+  }
+
+  .column,
+  .panels > .panel:last-child,
+  .float-context,
+  .float-roles {
+    display: none;
+  }
+
+  .float-csat {
+    position: relative;
+    right: 0;
+    width: u(250);
+    margin: u(-16) 0 0 auto;
+  }
+}
