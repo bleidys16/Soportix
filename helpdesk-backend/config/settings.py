@@ -188,7 +188,7 @@ SIMPLE_JWT = {
 # CORS
 _cors_raw = config(
     'CORS_ALLOWED_ORIGINS',
-    default='http://localhost:4200,https://soportix-frontend.onrender.com',
+    default='http://localhost:4200,https://soportix-1.onrender.com',
 )
 CORS_ALLOWED_ORIGINS = [origin.strip() for origin in _cors_raw.split(',') if origin.strip()]
 
