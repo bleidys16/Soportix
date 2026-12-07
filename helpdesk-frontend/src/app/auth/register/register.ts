@@ -8,6 +8,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { AuthService } from '../../core/auth/auth';
 import { SubmitErrorStateMatcher } from '../../core/utils/submit-error-state-matcher';
 import { LogoComponent } from '../../core/components/logo/logo';
+import { TileFieldComponent } from '../../core/components/tile-field/tile-field.component';
 
 @Component({
   selector: 'app-register',
@@ -20,6 +21,7 @@ import { LogoComponent } from '../../core/components/logo/logo';
     MatButtonModule,
     MatIconModule,
     LogoComponent,
+    TileFieldComponent,
   ],
   templateUrl: './register.html',
   styleUrl: './register.scss',

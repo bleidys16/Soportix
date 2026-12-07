@@ -5,12 +5,13 @@ import { MatIconModule } from '@angular/material/icon';
 import { HttpClient } from '@angular/common/http';
 import { AuthService } from '../../core/auth/auth';
 import { LogoComponent } from '../../core/components/logo/logo';
+import { TileFieldComponent } from '../../core/components/tile-field/tile-field.component';
 import { environment } from '../../../environments/environment';
 
 @Component({
   selector: 'app-landing-page',
   standalone: true,
-  imports: [RouterLink, MatButtonModule, MatIconModule, LogoComponent],
+  imports: [RouterLink, MatButtonModule, MatIconModule, LogoComponent, TileFieldComponent],
   templateUrl: './landing-page.html',
   styleUrl: './landing-page.scss',
 })

@@ -10,6 +10,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { AuthService } from '../../core/auth/auth';
 import { SubmitErrorStateMatcher } from '../../core/utils/submit-error-state-matcher';
 import { LogoComponent } from '../../core/components/logo/logo';
+import { TileFieldComponent } from '../../core/components/tile-field/tile-field.component';
 
 @Component({
   selector: 'app-login',
@@ -23,6 +24,7 @@ import { LogoComponent } from '../../core/components/logo/logo';
     MatIconModule,
     MatCheckboxModule,
     LogoComponent,
+    TileFieldComponent,
   ],
   templateUrl: './login.html',
   styleUrl: './login.scss',

@@ -74,7 +74,8 @@
     <!-- Hero Bottom Content: Clean 1-Column Layout -->
     <div class="hero-bottom-wrap">
       <div class="hero-col-left">
-        <h1>Mesa de ayuda centralizada para tu equipo de trabajo</h1>
+        <span class="hero-eyebrow">Mesa de ayuda centralizada</span>
+        <h1>Organiza el soporte<br>de tu equipo de trabajo</h1>
         <p class="hero-subtitle">
           Organiza incidencias, coordina a los agentes de soporte y monitorea los tiempos de respuesta desde una única plataforma.
         </p>
@@ -105,7 +106,7 @@
   <!-- Trust Strip Marquee Ribbon -->
   <div class="trust-strip">
     <div class="trust-track">
-      @for (i of [0, 1]; track i) {
+      @for (i of [0, 1, 2, 3]; track i) {
         @for (item of trustItems; track item) {
           <span>{{ item }}</span>
           <span class="dot">&middot;</span>
@@ -177,20 +178,26 @@
 
   <section class="closing-cta">
     <div class="closing-cta-card">
-      <h2>Ordena el soporte de tu equipo hoy mismo</h2>
-      <p>Sin instalaciones ni tarjetas. Entra con la demo o crea tu cuenta en un minuto.</p>
-      <div class="closing-cta-actions">
-        <button
-          mat-flat-button
-          class="demo-btn"
-          type="button"
-          [disabled]="demoLoading()"
-          (click)="tryDemo()"
-        >
-          <mat-icon>play_arrow</mat-icon>
-          {{ demoLoading() ? 'Cargando demo...' : 'Probar demo' }}
-        </button>
-        <a routerLink="/register" mat-stroked-button class="login-btn">Crear cuenta</a>
+      <div class="cta-indigo-blob" aria-hidden="true"></div>
+      <div class="cta-content">
+        <h2>Ordena el soporte de tu equipo hoy mismo</h2>
+        <p>Sin instalaciones ni tarjetas. Entra con la demo o crea tu cuenta en un minuto.</p>
+        <div class="closing-cta-actions">
+          <button
+            mat-flat-button
+            class="demo-btn"
+            type="button"
+            [disabled]="demoLoading()"
+            (click)="tryDemo()"
+          >
+            <mat-icon>play_arrow</mat-icon>
+            {{ demoLoading() ? 'Cargando demo...' : 'Probar demo' }}
+          </button>
+          <a routerLink="/register" mat-stroked-button class="login-btn">Crear cuenta</a>
+        </div>
+      </div>
+      <div class="cta-tiles">
+        <app-tile-field [cols]="6" [rows]="6" variant="dark" [rotate]="6" [seed]="7" />
       </div>
     </div>
   </section>

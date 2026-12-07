@@ -1,15 +1,17 @@
 <div class="auth-screen">
-  <div class="side-panel" aria-hidden="true"></div>
+  <div class="side-panel" aria-hidden="true">
+    <app-tile-field [cols]="7" [rows]="5" variant="dark" [rotate]="-11" [seed]="11" />
+  </div>
 
   <div class="form-panel">
     <div class="form-wrap">
-      <div class="brand">
+      <a routerLink="/" class="brand">
         <app-logo [size]="56" />
         <div>
           <div class="brand-name">Soportix</div>
           <div class="brand-subtitle">Mesa de ayuda</div>
         </div>
-      </div>
+      </a>
 
       <h1>Crea tu cuenta</h1>
       <p class="subtitle">Únete a Soportix y simplifica tu soporte técnico.</p>
