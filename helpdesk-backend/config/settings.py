@@ -24,8 +24,10 @@ INSTALLED_APPS = [
     'django.contrib.contenttypes',
     'django.contrib.sessions',
     'django.contrib.messages',
-    'cloudinary_storage',
+    # cloudinary_storage va después de staticfiles: solo se usa para adjuntos, y si va antes
+    # reemplaza collectstatic por uno propio que falla con Django 5.1+ (STATICFILES_STORAGE).
     'django.contrib.staticfiles',
+    'cloudinary_storage',
     'cloudinary',
     # Terceros
     'rest_framework',
