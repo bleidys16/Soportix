@@ -1,4 +1,5 @@
 from .models import Notification
+from .realtime import broadcast_notification
 
 STATUS_LABELS = dict(
     open='Abierto',
@@ -10,10 +11,12 @@ STATUS_LABELS = dict(
 def _create_many(recipients, ticket, notif_type, message):
     if not recipients:
         return
-    Notification.objects.bulk_create([
+    created = Notification.objects.bulk_create([
         Notification(recipient=recipient, ticket=ticket, notif_type=notif_type, message=message)
         for recipient in recipients
     ])
+    for notification in created:
+        broadcast_notification(notification)
 
 
 def notify_new_comment(ticket, author):

@@ -1,7 +1,9 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { AuthService } from '../auth/auth';
+import { connectAuthWebSocket } from '../utils/ws-connect';
 
 export interface AppNotification {
   id: number;
@@ -16,6 +18,7 @@ export interface AppNotification {
 @Injectable({ providedIn: 'root' })
 export class NotificationService {
   private apiUrl = `${environment.apiUrl}/notifications`;
+  private auth = inject(AuthService);
 
   constructor(private http: HttpClient) {}
 
@@ -33,5 +36,9 @@ export class NotificationService {
 
   markAllRead(): Observable<void> {
     return this.http.post<void>(`${this.apiUrl}/mark_all_read/`, {});
+  }
+
+  connectRealtime(): Observable<{ type: 'notification.created'; notification: AppNotification }> {
+    return connectAuthWebSocket('/ws/notifications/', this.auth);
   }
 }

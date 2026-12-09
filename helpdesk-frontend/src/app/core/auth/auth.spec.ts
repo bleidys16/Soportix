@@ -1,49 +1,82 @@
-import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { Router } from '@angular/router';
-import { Observable } from 'rxjs';
-import { tap } from 'rxjs/operators';
+import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideRouter, Router } from '@angular/router';
+import { AuthService } from './auth';
 import { environment } from '../../../environments/environment';
 
-@Injectable({
-  providedIn: 'root'
-})
-export class AuthService {
-
-  private apiUrl = environment.apiUrl;
-
-  constructor(private http: HttpClient, private router: Router) {}
-
-  login(credentials: { username: string; password: string }): Observable<any> {
-    return this.http.post(`${this.apiUrl}/auth/login/`, credentials).pipe(
-      tap((response: any) => {
-        localStorage.setItem('access_token', response.access);
-        localStorage.setItem('refresh_token', response.refresh);
-        localStorage.setItem('role', response.role);
-      })
-    );
-  }
-
-  register(data: any): Observable<any> {
-    return this.http.post(`${this.apiUrl}/auth/register/`, data);
-  }
-
-  logout(): void {
-    localStorage.removeItem('access_token');
-    localStorage.removeItem('refresh_token');
-    localStorage.removeItem('role');
-    this.router.navigate(['/login']);
-  }
-
-  getToken(): string | null {
-    return localStorage.getItem('access_token');
-  }
-
-  getUserRole(): string | null {
-    return localStorage.getItem('role');
-  }
-
-  isAuthenticated(): boolean {
-    return !!this.getToken();
-  }
+function createMemoryStorage(): Storage {
+  const store = new Map<string, string>();
+  return {
+    get length() {
+      return store.size;
+    },
+    clear: () => store.clear(),
+    getItem: (key: string) => store.get(key) ?? null,
+    key: (index: number) => Array.from(store.keys())[index] ?? null,
+    removeItem: (key: string) => {
+      store.delete(key);
+    },
+    setItem: (key: string, value: string) => {
+      store.set(key, String(value));
+    },
+  };
 }
+
+describe('AuthService', () => {
+  let service: AuthService;
+  let httpMock: HttpTestingController;
+  let router: Router;
+  let memoryLocal: Storage;
+  let memorySession: Storage;
+
+  beforeEach(() => {
+    memoryLocal = createMemoryStorage();
+    memorySession = createMemoryStorage();
+    vi.stubGlobal('localStorage', memoryLocal);
+    vi.stubGlobal('sessionStorage', memorySession);
+
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+    });
+    service = TestBed.inject(AuthService);
+    httpMock = TestBed.inject(HttpTestingController);
+    router = TestBed.inject(Router);
+  });
+
+  afterEach(() => {
+    httpMock?.verify();
+    vi.unstubAllGlobals();
+  });
+
+  it('stores tokens and user metadata on login', () => {
+    service.login({ username: 'agente', password: 'secret' }, true).subscribe();
+
+    const req = httpMock.expectOne(`${environment.apiUrl}/auth/login/`);
+    expect(req.request.method).toBe('POST');
+    req.flush({
+      access: 'acc-123',
+      refresh: 'ref-456',
+      user: { id: 7, username: 'agente', role: 'agent' },
+    });
+
+    expect(service.isAuthenticated()).toBe(true);
+    expect(service.getToken()).toBe('acc-123');
+    expect(service.getUserRole()).toBe('agent');
+    expect(service.getUsername()).toBe('agente');
+    expect(service.getUserId()).toBe(7);
+  });
+
+  it('clears storage and navigates to /login on logout', () => {
+    memoryLocal.setItem('access_token', 'tok');
+    memorySession.setItem('refresh_token', 'ref');
+    const navSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+
+    service.logout();
+
+    expect(service.isAuthenticated()).toBe(false);
+    expect(memoryLocal.getItem('access_token')).toBeNull();
+    expect(memorySession.getItem('refresh_token')).toBeNull();
+    expect(navSpy).toHaveBeenCalledWith(['/login']);
+  });
+});

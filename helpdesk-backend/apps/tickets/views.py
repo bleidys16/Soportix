@@ -1,4 +1,4 @@
-from django.db.models import Count, ProtectedError
+from django.db.models import Count, Prefetch, ProtectedError
 from django.shortcuts import get_object_or_404
 from rest_framework import viewsets, status, permissions
 from rest_framework.decorators import action
@@ -17,6 +17,7 @@ from .serializers import (
 )
 from .permissions import IsAdminUser, IsAgentUser, IsOwnerOrStaff, DenyDemoWrites
 from .notifications import notify_new_comment, notify_status_change, notify_assignment
+from .realtime import broadcast_comment, broadcast_ticket_update
 
 class CategoryViewSet(viewsets.ModelViewSet):
     queryset = Category.objects.annotate(ticket_count=Count('tickets'))
@@ -63,7 +64,13 @@ class TicketViewSet(viewsets.ModelViewSet):
             base = (
                 Ticket.objects
                 .select_related('category', 'created_by', 'assigned_to')
-                .prefetch_related('comments__author__profile', 'attachments__uploaded_by')
+                .prefetch_related(
+                    Prefetch(
+                        'comments',
+                        queryset=Comment.objects.select_related('author__profile').order_by('created_at', 'id'),
+                    ),
+                    'attachments__uploaded_by',
+                )
             )
         if user.profile.role == 'user':
             return base.filter(created_by=user).order_by('-created_at')
@@ -99,6 +106,7 @@ class TicketViewSet(viewsets.ModelViewSet):
         serializer.save()
         notify_status_change(ticket, user, old_status, ticket.status)
         notify_assignment(ticket, user, old_assigned_id, ticket.assigned_to_id)
+        broadcast_ticket_update(ticket, request=self.request)
 
 class CommentViewSet(viewsets.ModelViewSet):
     serializer_class = CommentSerializer
@@ -107,7 +115,12 @@ class CommentViewSet(viewsets.ModelViewSet):
     http_method_names = ['get', 'post', 'head', 'options']
 
     def get_queryset(self):
-        qs = Comment.objects.filter(ticket_id=self.kwargs['ticket_pk']).select_related('author__profile')
+        qs = (
+            Comment.objects
+            .filter(ticket_id=self.kwargs['ticket_pk'])
+            .select_related('author__profile')
+            .order_by('created_at', 'id')
+        )
         user = self.request.user
         if user.profile.role == 'user':
             qs = qs.filter(ticket__created_by=user)
@@ -120,6 +133,7 @@ class CommentViewSet(viewsets.ModelViewSet):
             raise PermissionDenied('Solo puedes comentar en tus propios tickets.')
         serializer.save(author=user, ticket=ticket)
         notify_new_comment(ticket, user)
+        broadcast_comment(serializer.instance)
 
 
 class CannedResponseViewSet(viewsets.ModelViewSet):
@@ -157,6 +171,12 @@ class AttachmentViewSet(viewsets.ModelViewSet):
         if user.profile.role == 'user' and ticket.created_by != user:
             raise PermissionDenied('Solo puedes adjuntar archivos en tus propios tickets.')
         serializer.save(ticket=ticket, uploaded_by=user)
+        broadcast_ticket_update(ticket, request=self.request)
+
+    def perform_destroy(self, instance):
+        ticket = instance.ticket
+        instance.delete()
+        broadcast_ticket_update(ticket, request=self.request)
 
 
 class NotificationViewSet(viewsets.ReadOnlyModelViewSet):

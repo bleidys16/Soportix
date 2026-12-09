@@ -1,5 +1,5 @@
-import { Component, computed, inject, signal, OnInit, ChangeDetectionStrategy } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { Component, DestroyRef, computed, inject, signal, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { Router, RouterOutlet, RouterLink, RouterLinkActive } from '@angular/router';
 import { TitleCasePipe, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -105,9 +105,20 @@ export class Layout implements OnInit {
   });
 
   private snackBar = inject(MatSnackBar);
+  private destroyRef = inject(DestroyRef);
 
   ngOnInit() {
     this.loadNotifications();
+    this.notificationService
+      .connectRealtime()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((event) => {
+        if (event?.type !== 'notification.created') return;
+        this.notifications.update((list) => {
+          if (list.some((n) => n.id === event.notification.id)) return list;
+          return [event.notification, ...list].slice(0, 30);
+        });
+      });
     if (!this.username()) {
       this.auth.resolveUsername().subscribe((name) => {
         if (name) this.username.set(name);

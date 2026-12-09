@@ -1,5 +1,7 @@
 asgiref==3.11.1
+channels==4.3.2
 cloudinary==1.46.2
+daphne==4.2.3
 Django==5.2.15
 django-cloudinary-storage==0.3.0
 django-cors-headers==4.9.0

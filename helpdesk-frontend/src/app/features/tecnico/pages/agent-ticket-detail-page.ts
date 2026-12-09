@@ -1,4 +1,5 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { DatePipe, TitleCasePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -11,6 +12,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatDividerModule } from '@angular/material/divider';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { TicketService } from '../../../core/services/ticket.service';
+import { TicketWsService } from '../../../core/services/ticket-ws.service';
 import { CommentService } from '../../../core/services/comment.service';
 import { Ticket, TicketStatus } from '../../../core/models/ticket';
 import { Comment } from '../../../core/models/comment';
@@ -90,7 +92,9 @@ import { Comment } from '../../../core/models/comment';
 })
 export class AgentTicketDetailPage implements OnInit {
   private route = inject(ActivatedRoute);
+  private destroyRef = inject(DestroyRef);
   private ticketService = inject(TicketService);
+  private ticketWs = inject(TicketWsService);
   private commentService = inject(CommentService);
 
   ticket = signal<Ticket | null>(null);
@@ -106,7 +110,26 @@ export class AgentTicketDetailPage implements OnInit {
       this.ticket.set(t);
       this.loading.set(false);
     });
-    this.commentService.getAll(id).subscribe((cs) => this.comments.set(cs));
+    this.commentService.getAll(id).subscribe((cs) =>
+      this.comments.set(
+        [...cs].sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime() || a.id - b.id)
+      )
+    );
+    this.ticketWs
+      .connect(id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((event) => {
+        if (event.type === 'comment.created') {
+          this.comments.update((cs) => {
+            if (cs.some((x) => x.id === event.comment.id)) return cs;
+            return [...cs, event.comment].sort(
+              (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime() || a.id - b.id
+            );
+          });
+        } else if (event.type === 'ticket.updated') {
+          this.ticket.set(event.ticket);
+        }
+      });
   }
 
   changeStatus(t: Ticket, status: TicketStatus) {
@@ -117,7 +140,7 @@ export class AgentTicketDetailPage implements OnInit {
     const t = this.ticket();
     if (!t || !this.newCommentBody.trim()) return;
     this.commentService.create(t.id, { body: this.newCommentBody }).subscribe((c) => {
-      this.comments.update((cs) => [...cs, c]);
+      this.comments.update((cs) => (cs.some((x) => x.id === c.id) ? cs : [...cs, c]));
       this.newCommentBody = '';
     });
   }

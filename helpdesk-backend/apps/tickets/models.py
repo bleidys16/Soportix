@@ -65,6 +65,9 @@ class Comment(models.Model):
     body = models.TextField()
     created_at = models.DateTimeField(auto_now_add=True)
 
+    class Meta:
+        ordering = ['created_at', 'id']
+
     def __str__(self):
         return f"Comentario de {self.author.username} en Ticket #{self.ticket.id}"
 

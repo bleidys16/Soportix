@@ -1,7 +1,7 @@
-import { Component, OnInit, inject, signal, computed, DestroyRef } from '@angular/core';
+import { Component, ElementRef, OnInit, inject, signal, computed, DestroyRef, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpContext, HttpErrorResponse } from '@angular/common/http';
-import { catchError, combineLatest, forkJoin, map, of, switchMap, tap } from 'rxjs';
+import { Subscription, catchError, combineLatest, forkJoin, map, of, switchMap, tap } from 'rxjs';
 import { SILENT_ERRORS } from '../../../core/auth/error-interceptor';
 import { apiErrorMessage } from '../../../core/utils/api-error-message';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -16,6 +16,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatDividerModule } from '@angular/material/divider';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { TicketService } from '../../../core/services/ticket.service';
+import { TicketWsService } from '../../../core/services/ticket-ws.service';
 import { CommentService } from '../../../core/services/comment.service';
 import { CannedResponseService } from '../../../core/services/canned-response.service';
 import { AttachmentService } from '../../../core/services/attachment.service';
@@ -55,9 +56,12 @@ import { PriorityTagComponent } from '../../../core/components/priority-tag/prio
 
     /* Chat / Comments Card */
     .comments-card { padding: 0 !important; overflow: hidden; }
-    .chat-header { padding: 1rem 1.25rem 0.75rem; border-bottom: 1px solid var(--sx-border); }
+    .chat-header { padding: 1rem 1.25rem 0.75rem; border-bottom: 1px solid var(--sx-border); display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
     .chat-header h2 { margin: 0; font-size: 0.9375rem; font-weight: 500; color: var(--sx-text-primary); display: flex; align-items: center; gap: 8px; }
     .chat-count { background: var(--sx-page-bg); color: var(--sx-text-secondary); font-size: 0.75rem; font-weight: 400; padding: 2px 8px; border-radius: 10px; }
+    .chat-live-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 0.75rem; color: var(--sx-text-muted); padding: 2px 10px; border-radius: 12px; background: var(--sx-page-bg); }
+    .chat-live-badge.connected { background: var(--sx-status-open-bg); color: var(--sx-status-open-fg); }
+    .live-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
 
     @keyframes bubbleIn {
       from { opacity: 0; transform: translateY(10px) scale(0.96); }
@@ -148,17 +152,18 @@ import { PriorityTagComponent } from '../../../core/components/priority-tag/prio
     .gallery-item { position: relative; width: 220px; max-width: 100%; height: 165px; border-radius: 10px; overflow: hidden; background: var(--sx-page-bg); }
     .gallery-link { display: block; width: 100%; height: 100%; }
     .gallery-image { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .gallery-delete-btn { position: absolute; top: 4px; right: 4px; width: 28px; height: 28px; line-height: 28px; background: rgba(0, 0, 0, 0.55) !important; color: #fff !important; }
-    .gallery-delete-btn mat-icon { font-size: 16px; width: 16px; height: 16px; }
-    .gallery-delete-btn:hover { background: rgba(0, 0, 0, 0.75) !important; }
+    .gallery-delete-btn { position: absolute; top: 6px; right: 6px; width: 28px; height: 28px; padding: 0; border: none; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; background: rgba(0, 0, 0, 0.55); color: #fff; transition: background-color 0.15s ease; }
+    .gallery-delete-btn mat-icon { font-size: 16px; width: 16px; height: 16px; line-height: 16px; }
+    .gallery-delete-btn:hover { background: rgba(0, 0, 0, 0.78); }
 
     .attachment-list { list-style: none; margin: 0 0 0.75rem; padding: 0; display: flex; flex-direction: column; gap: 6px; }
     .attachment-item { display: flex; align-items: center; gap: 8px; font-size: 0.8125rem; }
     .attachment-item a { color: var(--sx-primary); text-decoration: none; display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .attachment-item a:hover { text-decoration: underline; }
     .attachment-item mat-icon { font-size: 18px; width: 18px; height: 18px; flex-shrink: 0; }
-    .attachment-item .delete-attachment-btn { width: 28px; height: 28px; line-height: 28px; flex-shrink: 0; }
-    .attachment-item .delete-attachment-btn mat-icon { font-size: 16px; width: 16px; height: 16px; }
+    .attachment-item .delete-attachment-btn { width: 28px; height: 28px; padding: 0; border: none; border-radius: 50%; background: transparent; color: var(--sx-text-muted); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; transition: background-color 0.15s ease, color 0.15s ease; }
+    .attachment-item .delete-attachment-btn:hover { background: rgba(0, 0, 0, 0.06); color: var(--sx-text-primary); }
+    .attachment-item .delete-attachment-btn mat-icon { font-size: 16px; width: 16px; height: 16px; line-height: 16px; }
     .attach-btn { border-radius: var(--sx-radius-control); }
     .attachment-error { color: var(--mat-sys-error, #b3261e); font-size: 0.8125rem; margin: 0.375rem 0 0; }
 
@@ -168,7 +173,9 @@ import { PriorityTagComponent } from '../../../core/components/priority-tag/prio
 export class TicketDetailPage implements OnInit {
   private route = inject(ActivatedRoute);
   private ticketService = inject(TicketService);
+  private ticketWs = inject(TicketWsService);
   private commentService = inject(CommentService);
+  private chatMessagesRef = viewChild<ElementRef<HTMLElement>>('chatMessages');
   private cannedResponseService = inject(CannedResponseService);
   private attachmentService = inject(AttachmentService);
 
@@ -184,6 +191,8 @@ export class TicketDetailPage implements OnInit {
   loading = signal(true);
   loadError = signal<string | null>(null);
   private currentId: number | null = null;
+  private wsSub: Subscription | null = null;
+  wsConnected = signal(false);
   private destroyRef = inject(DestroyRef);
   newCommentBody = '';
   statuses: TicketStatus[] = ['open', 'in_progress', 'closed'];
@@ -233,7 +242,9 @@ export class TicketDetailPage implements OnInit {
         } else {
           this.ticket.set(result.ticket);
           this.attachments.set(result.ticket.attachments ?? []);
-          this.comments.set(result.comments);
+          this.comments.set(this.sortCommentsChronologically(result.comments));
+          this.connectRealtime(result.ticket.id);
+          this.scrollChatToBottom();
         }
         this.loading.set(false);
       });
@@ -248,6 +259,9 @@ export class TicketDetailPage implements OnInit {
     this.loadError.set(null);
     if (id === this.currentId) return;
     this.currentId = id;
+    this.wsSub?.unsubscribe();
+    this.wsSub = null;
+    this.wsConnected.set(false);
 
     this.loading.set(true);
     this.ticket.set(null);
@@ -394,9 +408,49 @@ export class TicketDetailPage implements OnInit {
     const t = this.ticket();
     if (!t || !this.newCommentBody.trim()) return;
     this.commentService.create(t.id, { body: this.newCommentBody }).subscribe((c) => {
-      this.comments.update((cs) => [...cs, c]);
+      this.appendComment(c);
       this.newCommentBody = '';
     });
+  }
+
+  private connectRealtime(ticketId: number) {
+    if (this.wsSub && !this.wsSub.closed) return;
+    this.wsSub = this.ticketWs
+      .connect(ticketId, (connected) => this.wsConnected.set(connected))
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((event) => {
+        if (event.type === 'comment.created') {
+          this.appendComment(event.comment);
+        } else if (event.type === 'ticket.updated') {
+          this.ticket.set(event.ticket);
+          if (event.ticket.attachments) {
+            this.attachments.set(event.ticket.attachments);
+          }
+        }
+      });
+  }
+
+  private appendComment(comment: Comment) {
+    this.comments.update((cs) => {
+      if (cs.some((x) => x.id === comment.id)) return cs;
+      return this.sortCommentsChronologically([...cs, comment]);
+    });
+    this.scrollChatToBottom();
+  }
+
+  private scrollChatToBottom() {
+    requestAnimationFrame(() => {
+      const el = this.chatMessagesRef()?.nativeElement;
+      if (el) {
+        el.scrollTop = el.scrollHeight;
+      }
+    });
+  }
+
+  private sortCommentsChronologically(comments: Comment[]): Comment[] {
+    return [...comments].sort(
+      (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime() || a.id - b.id
+    );
   }
 
   onChatKeydown(event: Event) {

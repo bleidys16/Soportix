@@ -45,7 +45,6 @@
                       />
                     </a>
                     <button
-                      mat-icon-button
                       class="gallery-delete-btn"
                       type="button"
                       (click)="deleteAttachment(a)"
@@ -67,7 +66,6 @@
                       {{ a.file_name }}
                     </a>
                     <button
-                      mat-icon-button
                       class="delete-attachment-btn"
                       type="button"
                       (click)="deleteAttachment(a)"
@@ -155,9 +153,13 @@
         <div class="sx-card comments-card">
           <div class="chat-header">
             <h2>Conversación <span class="chat-count">{{ comments().length }}</span></h2>
+            <span class="chat-live-badge" [class.connected]="wsConnected()">
+              <span class="live-dot"></span>
+              {{ wsConnected() ? 'En vivo' : 'Reconectando...' }}
+            </span>
           </div>
 
-          <div class="chat-messages">
+          <div class="chat-messages" #chatMessages>
             @for (c of comments(); track c.id) {
               <div class="chat-row" [class.is-mine]="c.author_username === username()">
                 @if (c.author_username !== username()) {
